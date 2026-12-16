@@ -549,6 +549,7 @@ export function OverviewWorkspace() {
         correlationsData={corrQuery.data ?? null}
         gexCtaData={gexCtaQuery.data ?? null}
         decisionSheetData={sheetQuery.data ?? null}
+        onNavigatePage={setPage}
       />
 
       <OverviewAssetMap

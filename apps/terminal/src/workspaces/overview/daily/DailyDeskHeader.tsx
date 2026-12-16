@@ -1,3 +1,4 @@
+import type { WatchTimezone } from "@phark/shared"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,11 +13,51 @@ import {
   type DeskSizingSettings
 } from "./deskModel"
 
+const TIMEZONE_IANA: Readonly<Record<WatchTimezone, string>> = {
+  WIB: "Asia/Jakarta",
+  ET: "America/New_York",
+  UTC: "UTC"
+}
+
+export function formatDeskClock(
+  now: Date,
+  timezone: WatchTimezone,
+  isId: boolean
+): {
+  readonly timeLabel: string
+  readonly dateLabel: string
+  readonly tzLabel: WatchTimezone
+  readonly secondaryUtcLabel: string | null
+} {
+  const iana = TIMEZONE_IANA[timezone] ?? "Asia/Jakarta"
+  const timeLabel = new Intl.DateTimeFormat("en-GB", {
+    timeZone: iana,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(now)
+  const dateLabel = new Intl.DateTimeFormat(isId ? "id-ID" : "en-GB", {
+    timeZone: iana,
+    weekday: "long",
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  }).format(now)
+  return {
+    timeLabel,
+    dateLabel,
+    tzLabel: timezone,
+    secondaryUtcLabel: timezone === "UTC" ? null : `${now.toISOString().slice(11, 19)} UTC`
+  }
+}
+
 export interface DailyDeskHeaderProps {
   readonly isId: boolean
   readonly now: Date
+  readonly timezone?: WatchTimezone
   readonly killzone: DeskKillzoneSummary
   readonly risk: DeskRiskView | null
+  readonly correlationSource?: "live" | "default"
   readonly riskUnavailableReason: string | null
   readonly feeds: DeskFeedSummary
   readonly sseDisconnected: boolean
@@ -29,8 +70,10 @@ export interface DailyDeskHeaderProps {
 export function DailyDeskHeader({
   isId,
   now,
+  timezone = "WIB",
   killzone,
   risk,
+  correlationSource = "default",
   riskUnavailableReason,
   feeds,
   sseDisconnected,
@@ -40,6 +83,17 @@ export function DailyDeskHeader({
   onSizingChange
 }: DailyDeskHeaderProps) {
   const breaker = risk?.breaker ?? null
+  const clock = formatDeskClock(now, timezone, isId)
+  const showFeedStale = feedStale && !killzone.isWeekendClosed
+  const corrLabel =
+    correlationSource === "live"
+      ? isId
+        ? "korelasi: live"
+        : "correlation: live"
+      : isId
+        ? "korelasi: default"
+        : "correlation: default"
+
   return (
     <section
       aria-label={isId ? "Header Daily Desk" : "Daily Desk header"}
@@ -48,12 +102,14 @@ export function DailyDeskHeader({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-mono-num text-sm font-semibold text-[var(--ink-primary)]">
-            {killzone.timeLabel} WIB
+            {clock.timeLabel} {clock.tzLabel}
           </span>
-          <span className="text-[var(--ink-secondary)]">{killzone.dateLabel}</span>
-          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            {now.toISOString().slice(11, 19)} UTC
-          </span>
+          <span className="text-[var(--ink-secondary)]">{clock.dateLabel}</span>
+          {clock.secondaryUtcLabel ? (
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+              {clock.secondaryUtcLabel}
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="phi" className="text-[10px]">
@@ -90,8 +146,8 @@ export function DailyDeskHeader({
               </Badge>
               <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
                 {isId
-                  ? `R hari ini ${formatSignedNumber(risk.realizedRToday, 2)} · terbuka ${risk.openCount} · korelasi: default`
-                  : `Today R ${formatSignedNumber(risk.realizedRToday, 2)} · open ${risk.openCount} · correlation: default`}
+                  ? `R hari ini ${formatSignedNumber(risk.realizedRToday, 2)} · terbuka ${risk.openCount} · ${corrLabel}`
+                  : `Today R ${formatSignedNumber(risk.realizedRToday, 2)} · open ${risk.openCount} · ${corrLabel}`}
               </span>
               {breaker.reasons.length > 0 ? (
                 <span className="text-[10px] text-[var(--semantic-warn)]">
@@ -161,7 +217,7 @@ export function DailyDeskHeader({
             <Badge variant="loss" className="text-[10px]">
               {isId ? "SSE terputus" : "SSE disconnected"}
             </Badge>
-          ) : feedStale ? (
+          ) : showFeedStale ? (
             <Badge variant="warn" className="text-[10px]">
               {isId ? "Umpan basi" : "Feed stale"}
             </Badge>

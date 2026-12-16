@@ -18,6 +18,7 @@ import {
   listWatchAlertRules, markWatchAlertsRead, sendTestWatchAlert, updateWatchAlertRule
 } from "../services/watchAlerts"
 import { getAlertDeliveryStatus } from "../services/watchAlertDelivery"
+import { getWatchQuantWaveC } from "../services/watchIntradayDesk"
 import { watchCroRoutes } from "./watchCroRoutes"
 import {
   acquireUserSseSlot,
@@ -285,6 +286,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       Effect.gen(function* () {
         yield* resolveAuthContext(request.headers)
         return yield* getWatchResearch()
+      }),
+      set
+    )
+  )
+  .get("/quant/wave-c", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchQuantWaveC()
       }),
       set
     )

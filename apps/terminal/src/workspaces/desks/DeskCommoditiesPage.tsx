@@ -16,6 +16,7 @@ import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCa
 import { DeskContextBar, type DeskAlertTriggerPreset, type DeskGlossaryChip } from "./DeskActionBar"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098CommoditiesPanel } from "./DeskI098CrossAssetPanels"
+import { OilPhysicalBalanceCard } from "./DeskOilBojBoePanel"
 import { humanizeDeskToken, joinDeskSub, sanitizeCommoditiesBundles } from "./deskFormat"
 import { asRec, num } from "./deskI098Helpers"
 
@@ -315,6 +316,10 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
       />
 
       <DeskI098CommoditiesPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+
+      {subTab !== "metals" && (
+        <OilPhysicalBalanceCard isId={isId} />
+      )}
 
       {subTab !== "metals" && (
         <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />

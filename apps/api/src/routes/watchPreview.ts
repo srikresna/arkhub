@@ -1,7 +1,18 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { ValidationError, WATCH_DOMAIN_NAMES, type WatchDomainName } from "@phark/shared"
+import {
+  ValidationError,
+  WATCH_DOMAIN_NAMES,
+  computeAbdiRanaldoSpread,
+  normalizeWaveCIntelBundle,
+  type WatchDomainName,
+  type WatchIntradayBarsResponse
+} from "@phark/shared"
 import { runEffect } from "../runtime"
+import {
+  WAVE_C_SNAPSHOT_KEY,
+  validateIntradayBarsSymbol
+} from "../services/watchIntradayDesk"
 import { safeDecodeSeriesId } from "../services/watchSql"
 import {
   MAX_SERIES_BATCH_IDS,
@@ -21,7 +32,8 @@ import {
   getPreviewPillarLineage,
   getPreviewResearch,
   getPreviewSeriesBatch,
-  getPreviewSeriesHistory
+  getPreviewSeriesHistory,
+  loadPreviewSnapshotsByKeys
 } from "../services/watchPreview"
 import {
   getPreviewDecisionSheet,
@@ -213,11 +225,63 @@ export const watchPreviewRoutes = new Elysia({
   )
   .get("/decision-sheet", ({ set }) => runEffect(getPreviewDecisionSheet(), set))
   .get("/desk-context", ({ set }) => runEffect(getPreviewDeskContext(), set))
+  .get(
+    "/intraday/bars",
+    ({ query, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const symbol = validateIntradayBarsSymbol(query.symbol)
+          if (!symbol) {
+            return yield* Effect.fail(
+              new ValidationError({
+                message: "Query parameter 'symbol' must be a valid ticker",
+                field: "symbol"
+              })
+            )
+          }
+          const empty: WatchIntradayBarsResponse = {
+            symbol,
+            asOfUtc: new Date().toISOString(),
+            source: "EMPTY",
+            bars: [],
+            spread: computeAbdiRanaldoSpread([])
+          }
+          return empty
+        }),
+        set
+      ),
+    {
+      query: t.Object({
+        symbol: t.Optional(t.String()),
+        limit: t.Optional(t.String())
+      })
+    }
+  )
   .get("/gex-cta", ({ set }) => runEffect(getPreviewGexCta(), set))
   .get("/fair-value", ({ set }) => runEffect(getPreviewFairValue(), set))
   .get("/macro-expansion", ({ set }) => runEffect(getPreviewMacroExpansion(), set))
   .get("/quant/workbench", ({ set }) => runEffect(getPreviewQuantWorkbench(), set))
   .get("/quant/events", ({ set }) => runEffect(getPreviewQuantEvents(), set))
+  .get("/quant/wave-c", ({ set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const loaded = yield* loadPreviewSnapshotsByKeys([WAVE_C_SNAPSHOT_KEY]).pipe(
+          Effect.catchAll(() =>
+            Effect.succeed({
+              rows: [],
+              byKey: {} as Record<string, { readonly payloadJson: Record<string, unknown> }>,
+              frozenAsOf: null as string | null
+            })
+          )
+        )
+        return normalizeWaveCIntelBundle(
+          loaded.byKey[WAVE_C_SNAPSHOT_KEY]?.payloadJson ?? null,
+          loaded.frozenAsOf
+        )
+      }),
+      set
+    )
+  )
   .get("/quant/revisions/:seriesId", ({ params, set }) =>
     runEffect(
       Effect.gen(function* () {

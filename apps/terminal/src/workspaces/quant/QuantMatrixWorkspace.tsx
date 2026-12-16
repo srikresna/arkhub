@@ -17,6 +17,7 @@ import { QuantMacroBetaSpillover } from "./QuantMacroBetaSpillover"
 import { QuantCroPortfolioCockpit } from "./QuantCroPortfolioCockpit"
 import { QuantPortfolioStressCard } from "./QuantPortfolioStressCard"
 import { QuantSystemicRiskCards } from "./QuantSystemicRiskCards"
+import { QuantHarCjmCard } from "./QuantHarCjmCard"
 
 export type QuantMatrixTabId = "cro" | "correlation" | "systemic"
 
@@ -214,34 +215,38 @@ export function QuantMatrixWorkspace() {
       )}
 
       {activeTab === "systemic" && (
-        corrQuery.isPending ? (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <Skeleton className="h-36 w-full" />
-            <Skeleton className="h-36 w-full" />
-            <Skeleton className="h-36 w-full" />
-            <Skeleton className="h-36 w-full" />
-          </div>
-        ) : corrQuery.isError || !corrData ? (
-          <Card>
-            <CardContent className="p-6 text-center text-xs text-[var(--semantic-loss)]">
-              {isId
-                ? "Gagal memuat indikator risiko sistemik & diagnostik."
-                : "Unable to load systemic risk & diagnostics gauges."}
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-5">
-            <QuantSystemicRiskCards corrData={corrData} isId={isId} />
+        <div className="space-y-5">
+          {corrQuery.isPending ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <Skeleton className="h-36 w-full" />
+              <Skeleton className="h-36 w-full" />
+              <Skeleton className="h-36 w-full" />
+              <Skeleton className="h-36 w-full" />
+            </div>
+          ) : corrQuery.isError || !corrData ? (
+            <Card>
+              <CardContent className="p-6 text-center text-xs text-[var(--semantic-loss)]">
+                {isId
+                  ? "Gagal memuat indikator risiko sistemik & diagnostik."
+                  : "Unable to load systemic risk & diagnostics gauges."}
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <QuantSystemicRiskCards corrData={corrData} isId={isId} />
 
-            <QuantDiagnostics2025Section
-              bsadf={bsadfData}
-              bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
-              fxHedgeRebalancing={fxHedgeData}
-              sovereignGbond={sovereignGbondData}
-              institutionalStress={institutionalStressData}
-            />
-          </div>
-        )
+              <QuantDiagnostics2025Section
+                bsadf={bsadfData}
+                bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
+                fxHedgeRebalancing={fxHedgeData}
+                sovereignGbond={sovereignGbondData}
+                institutionalStress={institutionalStressData}
+              />
+            </>
+          )}
+
+          <QuantHarCjmCard />
+        </div>
       )}
     </div>
   )

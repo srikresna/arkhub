@@ -28,6 +28,7 @@ import {
 } from "./QuantGexProfileChart"
 import { QuantGexDealerSignBadge, QuantGexSignFreeStrip } from "./QuantGexSignSplitStrip"
 import { QuantCtaRvTables } from "./QuantCtaRvTables"
+import { QuantCharmVannaTimelineCard } from "./QuantCharmVannaTimelineCard"
 
 const CORE_PRODUCT_ORDER: readonly string[] = [
   "ES1",
@@ -254,22 +255,25 @@ export function QuantGexCtaRvPanel({
 
   if (!query.data?.available) {
     return (
-      <FunnelPanel
-        title={
-          isId
-            ? "Black-76 Dealer GEX, Zero-Gamma Flip, CTA & Matriks RV"
-            : "Black-76 Dealer GEX, Zero-Gamma Flip, CTA & RV Matrix"
-        }
-        stage="MAIN"
-        glossaryKey="dealer_gex_zero_gamma"
-        asOfUtc={asOfDisplay}
-      >
-        <div className="hairline-subtle flex h-36 items-center justify-center rounded-[4px] px-4 text-center text-xs text-[var(--ink-muted)]">
-          {isId
-            ? "Menunggu publikasi snapshot quant:gex_cta_execution dari pipeline EOD."
-            : "Awaiting quant:gex_cta_execution snapshot from the EOD quant pipeline."}
-        </div>
-      </FunnelPanel>
+      <div className="min-w-0 max-w-full space-y-4">
+        <FunnelPanel
+          title={
+            isId
+              ? "Black-76 Dealer GEX, Zero-Gamma Flip, CTA & Matriks RV"
+              : "Black-76 Dealer GEX, Zero-Gamma Flip, CTA & RV Matrix"
+          }
+          stage="MAIN"
+          glossaryKey="dealer_gex_zero_gamma"
+          asOfUtc={asOfDisplay}
+        >
+          <div className="hairline-subtle flex h-36 items-center justify-center rounded-[4px] px-4 text-center text-xs text-[var(--ink-muted)]">
+            {isId
+              ? "Menunggu publikasi snapshot quant:gex_cta_execution dari pipeline EOD."
+              : "Awaiting quant:gex_cta_execution snapshot from the EOD quant pipeline."}
+          </div>
+        </FunnelPanel>
+        <QuantCharmVannaTimelineCard />
+      </div>
     )
   }
 
@@ -575,6 +579,8 @@ export function QuantGexCtaRvPanel({
           />
         </div>
       </FunnelPanel>
+
+      <QuantCharmVannaTimelineCard />
 
       <QuantCtaRvTables
         cta={query.data.cta}

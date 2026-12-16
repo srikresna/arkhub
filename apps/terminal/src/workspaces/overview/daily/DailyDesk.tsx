@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   DAILY_DESK_IDS,
   buildDeskTradeSnapshot,
+  buildJournalRiskInputs,
+  computePodShopDailyCircuitBreaker,
   normalizeJournalSymbolToDeskId,
-  type WatchDeskGroup
+  type WatchDeskGroup,
+  type WatchIntradayBarsResponse
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { CrmBridgeActions, useCrmSync, type CrmBridgeSizingPrefill } from "@/components/CrmBridgeActions"
-import type { AssetImpactItem } from "@/lib/api"
+import type { AssetImpactItem, WatchQuantCorrelationResponse } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { crmApi, marketApi, watchApi, watchI101Api } from "@/lib/api"
+import { crmApi, isTerminalPreviewMode, marketApi, watchApi, watchI101Api } from "@/lib/api"
 import { useLiveTapeState } from "@/lib/liveTapeStore"
 import { DailyDeskHeader } from "./DailyDeskHeader"
 import { DailyDeskEventRail } from "./DailyDeskEventRail"
@@ -53,8 +56,46 @@ import {
 } from "./deskEvents"
 import { normalizeDecisionSheetResponse } from "../dailyActionSheetHelpers"
 
+export function buildLiveCorrelationMatrices(
+  corr: WatchQuantCorrelationResponse | null | undefined
+): {
+  readonly corr60d: Record<string, Record<string, number>>
+  readonly corr252d: Record<string, Record<string, number>>
+} | null {
+  const symbols = corr?.assets ?? []
+  const w60 = corr?.correlations?.w60 ?? []
+  const w252 = corr?.correlations?.w252 ?? []
+  if (symbols.length < 2 || (w60.length === 0 && w252.length === 0)) return null
+  const toMap = (matrix: readonly (readonly (number | null)[])[]) => {
+    const out: Record<string, Record<string, number>> = {}
+    for (let i = 0; i < symbols.length; i += 1) {
+      const row = matrix[i]
+      if (!row) continue
+      const symA = symbols[i]!.trim().toUpperCase()
+      const deskA = normalizeJournalSymbolToDeskId(symA)
+      for (let j = 0; j < symbols.length; j += 1) {
+        const val = row[j]
+        if (typeof val !== "number" || !Number.isFinite(val)) continue
+        const symB = symbols[j]!.trim().toUpperCase()
+        const deskB = normalizeJournalSymbolToDeskId(symB)
+        for (const a of symA === deskA ? [symA] : [symA, deskA]) {
+          out[a] ??= {}
+          for (const b of symB === deskB ? [symB] : [symB, deskB]) {
+            out[a]![b] = val
+          }
+        }
+      }
+    }
+    return out
+  }
+  const corr60d = toMap(w60)
+  const corr252d = toMap(w252)
+  if (Object.keys(corr60d).length === 0 && Object.keys(corr252d).length === 0) return null
+  return { corr60d, corr252d }
+}
+
 export function DailyDesk() {
-  const { locale, openAssetDeepDive, setPage, watchlist, toggleWatchlistSymbol } = useTerminal()
+  const { locale, timezone, openAssetDeepDive, setPage, watchlist, toggleWatchlistSymbol } = useTerminal()
   const queryClient = useQueryClient()
   const isId = locale === "id"
   const tape = useLiveTapeState()
@@ -130,6 +171,15 @@ export function DailyDesk() {
     retry: false
   })
 
+  const corrQuery = useQuery({
+    queryKey: ["watch", "quant", "correlation"],
+    queryFn: watchApi.quantCorrelation,
+    enabled: !isTerminalPreviewMode(),
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+
   const daily = tape.dailyState ?? tapeSeedQuery.data?.dailyState ?? null
   const context = contextQuery.data?.context ?? null
   const contextAsOfUtc = contextQuery.data?.asOfUtc ?? null
@@ -172,11 +222,28 @@ export function DailyDesk() {
     return out
   }, [liveByDeskId])
 
+  const liveCorrMatrices = useMemo(
+    () => buildLiveCorrelationMatrices(corrQuery.data),
+    [corrQuery.data]
+  )
+
   const allTrades = useMemo(() => journalQuery.data?.trades ?? openTrades, [journalQuery.data, openTrades])
   const riskView = useMemo(() => {
     if (!journalQuery.data) return null
-    return buildDeskRiskView(allTrades, livePriceByDeskId, now)
-  }, [journalQuery.data, allTrades, livePriceByDeskId, now])
+    if (!liveCorrMatrices) return buildDeskRiskView(allTrades, livePriceByDeskId, now)
+    const built = buildJournalRiskInputs(allTrades, livePriceByDeskId, now)
+    const breaker = computePodShopDailyCircuitBreaker({
+      ...built.input,
+      corr60d: liveCorrMatrices.corr60d,
+      corr252d: liveCorrMatrices.corr252d
+    })
+    return {
+      breaker,
+      meta: built.meta,
+      realizedRToday: built.input.realizedRToday,
+      openCount: built.meta.openCount
+    }
+  }, [journalQuery.data, liveCorrMatrices, allTrades, livePriceByDeskId, now])
 
   const sheetItems = useMemo(() => {
     if (!sheetQuery.data) return []
@@ -241,6 +308,45 @@ export function DailyDesk() {
     const byId = new Map(allCards.map((card) => [card.instrument.deskId, card]))
     return ids.flatMap((id) => byId.get(id) ?? [])
   }, [allCards, watchlist, openTrades])
+
+  const activeSparklineIds = useMemo(() => {
+    const out: string[] = []
+    for (const card of focusCards.slice(0, 6)) {
+      if (!out.includes(card.instrument.deskId)) out.push(card.instrument.deskId)
+    }
+    if (expandedDeskId && !out.includes(expandedDeskId)) {
+      out.push(expandedDeskId)
+    }
+    return out
+  }, [focusCards, expandedDeskId])
+
+  const barQueries = useQueries({
+    queries: activeSparklineIds.map((deskId) => ({
+      queryKey: ["watch", "intraday", "bars", deskId, 120] as const,
+      queryFn: ({ signal }: { readonly signal?: AbortSignal }) =>
+        watchApi.intradayBars(deskId, 120, signal),
+      staleTime: 60_000,
+      refetchInterval: 60_000,
+      refetchOnWindowFocus: false,
+      retry: false
+    }))
+  })
+
+  const barsStateByDeskId = useMemo(() => {
+    const map = new Map<
+      string,
+      { readonly data: WatchIntradayBarsResponse | null; readonly loading: boolean }
+    >()
+    for (let i = 0; i < activeSparklineIds.length; i += 1) {
+      const id = activeSparklineIds[i]!
+      const q = barQueries[i]
+      map.set(id, {
+        data: q?.data ?? null,
+        loading: Boolean(q?.isPending && !q?.data)
+      })
+    }
+    return map
+  }, [activeSparklineIds, barQueries])
 
   const boardCards = useMemo(
     () =>
@@ -339,17 +445,22 @@ export function DailyDesk() {
 
   const toggleWatch = (deskId: string) => toggleWatchlistSymbol(deskIdToTerminalSymbol(deskId))
 
-  const renderCard = (model: DeskCardModel) => (
-    <DeskInstrumentCard
-      key={model.instrument.deskId}
-      model={model}
-      isId={isId}
-      onOpenDeepDive={openAssetDeepDive}
-      onSaveCfdOffset={saveCfdOffset}
-      onToggleWatch={toggleWatch}
-      journalAction={renderJournalAction(model)}
-    />
-  )
+  const renderCard = (model: DeskCardModel) => {
+    const barState = barsStateByDeskId.get(model.instrument.deskId)
+    return (
+      <DeskInstrumentCard
+        key={model.instrument.deskId}
+        model={model}
+        isId={isId}
+        onOpenDeepDive={openAssetDeepDive}
+        onSaveCfdOffset={saveCfdOffset}
+        onToggleWatch={toggleWatch}
+        journalAction={renderJournalAction(model)}
+        intradayBars={barState?.data ?? null}
+        intradayBarsLoading={barState?.loading ?? false}
+      />
+    )
+  }
 
   const updateSizing = (field: "equityUsd" | "riskPct", raw: string) => {
     const trimmed = raw.trim().replace(",", ".")
@@ -391,8 +502,10 @@ export function DailyDesk() {
       <DailyDeskHeader
         isId={isId}
         now={now}
+        timezone={timezone}
         killzone={killzone}
         risk={riskView}
+        correlationSource={liveCorrMatrices ? "live" : "default"}
         riskUnavailableReason={
           journalQuery.isError
             ? isId

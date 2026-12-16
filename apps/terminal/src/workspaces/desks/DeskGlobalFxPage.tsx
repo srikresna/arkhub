@@ -18,6 +18,7 @@ import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCa
 import { GlossaryTerm } from "../../components/MicroGlossaryTerm"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098GlobalFxPanel } from "./DeskI098CrossAssetPanels"
+import { BojBoeDeepWatchCard } from "./DeskOilBojBoePanel"
 import { humanizeDeskToken, sanitizeGlobalFxBundles } from "./deskFormat"
 import { FxG8CbNewsToneWire } from "./fx/FxG8CbNewsToneWire"
 import { FxG8CentralBankScorecard } from "./fx/FxG8CentralBankScorecard"
@@ -364,6 +365,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
       {activeTab === "scorecard" && (
         <div className="space-y-4">
           <FxG8CentralBankScorecard isId={isId} scorecard={fxG8?.cb_scorecard} pbocPolicyRate={data?.bis?.policy_pboc ?? null} />
+          <BojBoeDeepWatchCard isId={isId} />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <div className="min-w-0 xl:col-span-7">
               <MacroI106DollarSmileCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} compact />

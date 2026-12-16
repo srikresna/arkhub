@@ -3,6 +3,7 @@ import type {
   PortfolioPositionInput,
   PortfolioStressResult,
   WatchDomainName,
+  WatchIntradayBarsResponse,
   WatchIntradayDailyState,
   WatchDeskLedgerResponse,
   WatchIntradayDeskContextResponse,
@@ -10,7 +11,8 @@ import type {
   WatchLiveQuote,
   WatchTimezone,
   WatchUiMode,
-  WatchUserPreferencesDto
+  WatchUserPreferencesDto,
+  WaveCIntelBundle
 } from "@phark/shared"
 import { aggregateDeskLedger } from "@phark/shared"
 import type {
@@ -307,6 +309,12 @@ export const watchApi = {
     if (isTerminalPreviewMode()) return Promise.resolve(aggregateDeskLedger([], new Date()))
     return getJson<WatchDeskLedgerResponse>("/api/watch/intraday/desk-ledger", signal)
   },
+  intradayBars: (symbol: string, limit = 180, signal?: SignalArg) => {
+    const sp = new URLSearchParams()
+    sp.set("symbol", symbol.trim().toUpperCase())
+    sp.set("limit", String(limit))
+    return getJson<WatchIntradayBarsResponse>(`/api/watch/intraday/bars?${sp.toString()}`, signal)
+  },
   compute: (
     payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },
     signal?: AbortSignal
@@ -400,6 +408,8 @@ export const watchApi = {
   },
   quantWorkbench: (signal?: SignalArg) =>
     getJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench", signal),
+  quantWaveC: (signal?: SignalArg) =>
+    getJson<WaveCIntelBundle>("/api/watch/quant/wave-c", signal),
   quantAnalogues: (payload: WatchQuantAnaloguesRequest, signal?: AbortSignal) =>
     postJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", payload, signal),
   quantCorrelation: (signal?: SignalArg) =>

@@ -1,10 +1,15 @@
-import { Elysia } from "elysia"
+import { Elysia, t } from "elysia"
+import { Effect } from "effect"
 import { resolveAuthContext } from "../middleware/session"
-import { appRuntime } from "../runtime"
+import { appRuntime, runEffect } from "../runtime"
 import { decrementActiveSseStreams, incrementActiveSseStreams } from "../services/observability"
 import { liveTapeHub } from "../services/liveTapeHub"
 import { subscribeWatchEvents } from "../services/watchBus"
-import { getWatchIntradayDeskContext, getWatchIntradayDeskLedger } from "../services/watchIntradayDesk"
+import {
+  getWatchIntradayBars,
+  getWatchIntradayDeskContext,
+  getWatchIntradayDeskLedger
+} from "../services/watchIntradayDesk"
 
 export const MAX_SSE_CONNECTIONS_PER_USER = 10
 export const WATCH_SSE_HEARTBEAT_MS = 10_000
@@ -192,19 +197,38 @@ export const watchIntradayRoutes = new Elysia()
     }
     return liveTapeHub.snapshot()
   })
-  .get("/intraday/desk-context", async ({ request, set }) => {
-    const authExit = await appRuntime.runPromiseExit(resolveAuthContext(request.headers))
-    if (authExit._tag === "Failure") {
-      set.status = 401
-      return { error: "Authentication required", code: "UnauthorizedError" }
+  .get("/intraday/desk-context", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchIntradayDeskContext()
+      }),
+      set
+    )
+  )
+  .get("/intraday/desk-ledger", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const ctx = yield* resolveAuthContext(request.headers)
+        return yield* getWatchIntradayDeskLedger(ctx.user.id)
+      }),
+      set
+    )
+  )
+  .get(
+    "/intraday/bars",
+    ({ request, query, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          yield* resolveAuthContext(request.headers)
+          return yield* getWatchIntradayBars(query.symbol ?? "", query.limit)
+        }),
+        set
+      ),
+    {
+      query: t.Object({
+        symbol: t.Optional(t.String()),
+        limit: t.Optional(t.String())
+      })
     }
-    return appRuntime.runPromise(getWatchIntradayDeskContext())
-  })
-  .get("/intraday/desk-ledger", async ({ request, set }) => {
-    const authExit = await appRuntime.runPromiseExit(resolveAuthContext(request.headers))
-    if (authExit._tag === "Failure") {
-      set.status = 401
-      return { error: "Authentication required", code: "UnauthorizedError" }
-    }
-    return appRuntime.runPromise(getWatchIntradayDeskLedger(authExit.value.user.id))
-  })
+  )

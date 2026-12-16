@@ -12,6 +12,7 @@ import { QuantEventIntelligenceCard } from "./QuantEventIntelligenceCard"
 import { QuantEventScenarioPlaybook } from "./QuantEventScenarioPlaybook"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
 import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
+import { QuantStraddleResidualCard } from "./QuantStraddleResidualCard"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
 
 export function QuantEventsAuditWorkspace() {
@@ -91,6 +92,8 @@ export function QuantEventsAuditWorkspace() {
         isId={isId}
         onOpenAssetDeepDive={openAssetDeepDive}
       />
+
+      <QuantStraddleResidualCard />
 
       <QuantEventStudyCard
         eventStudies={workbenchQuery.data?.eventStudies ?? null}

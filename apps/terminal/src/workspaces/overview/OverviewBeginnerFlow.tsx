@@ -52,6 +52,7 @@ interface OverviewBeginnerFlowProps {
   readonly correlationsData?: WatchQuantCorrelationResponse | Record<string, unknown> | null
   readonly gexCtaData?: WatchGexCtaResponse | null
   readonly decisionSheetData?: WatchDecisionSheetResponse | null
+  readonly onNavigatePage?: (page: PageId) => void
 }
 
 export function OverviewBeginnerFlow({
@@ -67,7 +68,8 @@ export function OverviewBeginnerFlow({
   workbenchData = null,
   correlationsData = null,
   gexCtaData = null,
-  decisionSheetData = null
+  decisionSheetData = null,
+  onNavigatePage
 }: OverviewBeginnerFlowProps) {
   return (
     <>
@@ -92,11 +94,15 @@ export function OverviewBeginnerFlow({
         assets={assets}
         liveOverrides={liveOverrideMap}
         quadrant={activeQuadrant}
+        decisionSheetData={decisionSheetData}
+        gexCtaData={gexCtaData}
       />
 
       <RegimeTimelineRibbon
         activeQuadrant={activeQuadrant}
         activeRegimeScore={activeRegimeScore}
+        macroData={macroData}
+        onNavigatePage={onNavigatePage}
       />
     </>
   )

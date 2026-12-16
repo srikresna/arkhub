@@ -46,6 +46,7 @@ import { ImpactI095ContextStrip } from "./impact/ImpactI095ContextStrip"
 import { ImpactConditionalExpectancyStrip } from "./impact/ImpactConditionalExpectancyStrip"
 import { PairDualCurrencyEventStrip } from "./impact/PairDualCurrencyEventStrip"
 import { AssetArchetypeStrip } from "./impact/AssetArchetypeStrip"
+import { ImpactCausalPathStrip } from "./impact/ImpactCausalPathStrip"
 import type { CalendarEventRow } from "./events/intelHelpers"
 import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
@@ -458,6 +459,16 @@ export function ImpactWorkspace() {
       />
 
       <AssetArchetypeStrip symbol={selectedAsset.symbol} isId={isId} />
+
+      <ImpactCausalPathStrip
+        symbol={selectedAsset.symbol}
+        isId={isId}
+        assets={assets}
+        macroData={macroQuery.data ?? null}
+        workbenchData={workbenchQuery.data ?? null}
+        decisionSheetData={decisionSheetQuery.data ?? null}
+        onNavigatePage={setPage}
+      />
 
       <CrmReverseSyncPill status={crmSyncStatus} />
 

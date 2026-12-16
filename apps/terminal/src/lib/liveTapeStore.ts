@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import type { WatchIntradayDailyState, WatchLiveQuote } from "@phark/shared"
+import { getKillzoneSnapshot, type WatchIntradayDailyState, type WatchLiveQuote } from "@phark/shared"
 
 export interface LiveTapeClientState {
   readonly connected: boolean
@@ -126,11 +126,15 @@ export function applyLiveTapeFrame(
   }
 }
 
+export function isWeekendClosed(nowMs = Date.now()): boolean {
+  return getKillzoneSnapshot(new Date(nowMs)).isWeekendClosed
+}
+
 export function evaluateLiveTapeStaleness(nowMs = Date.now()): void {
   const frameMs = state.lastFrameUtc ? Date.parse(state.lastFrameUtc) : Number.NaN
   const tickMs = state.lastTickUtc ? Date.parse(state.lastTickUtc) : Number.NaN
   const sseDisconnected = !state.connected || (Number.isFinite(frameMs) && nowMs - frameMs > 25_000)
-  const feedStale = Number.isFinite(tickMs) && nowMs - tickMs > 15_000
+  const feedStale = !isWeekendClosed(nowMs) && Number.isFinite(tickMs) && nowMs - tickMs > 15_000
   if (state.sseDisconnected !== sseDisconnected || state.feedStale !== feedStale) {
     state = { ...state, sseDisconnected, feedStale }
     emit()

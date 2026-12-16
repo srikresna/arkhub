@@ -26,7 +26,8 @@ import {
   type DeskCardSizing,
   type DeskRangeMeters
 } from "./deskModel"
-import type { WatchDeskLevel, WatchDeskLevelId } from "@phark/shared"
+import type { WatchDeskLevel, WatchDeskLevelId, WatchIntradayBarsResponse } from "@phark/shared"
+import { IntradaySparklineMini } from "./IntradaySparklineMini"
 
 export const LEVEL_LABEL: Readonly<Record<WatchDeskLevelId, string>> = {
   PDH: "PDH",
@@ -250,6 +251,8 @@ export interface DeskInstrumentCardProps {
   readonly onSaveCfdOffset: (deskId: string, raw: string) => Promise<boolean>
   readonly onToggleWatch: (deskId: string) => void
   readonly journalAction: ReactNode
+  readonly intradayBars?: WatchIntradayBarsResponse | null
+  readonly intradayBarsLoading?: boolean
 }
 
 export function DeskInstrumentCard({
@@ -258,7 +261,9 @@ export function DeskInstrumentCard({
   onOpenDeepDive,
   onSaveCfdOffset,
   onToggleWatch,
-  journalAction
+  journalAction,
+  intradayBars,
+  intradayBarsLoading = false
 }: DeskInstrumentCardProps) {
   const [cfdOpen, setCfdOpen] = useState(false)
   const [cfdInput, setCfdInput] = useState(model.cfdOffset !== null ? String(model.cfdOffset) : "")
@@ -270,6 +275,10 @@ export function DeskInstrumentCard({
   const name = isId ? instrument.nameId : instrument.nameEn
   const meters = buildDeskRangeMeters(instrument, live)
   const targetSymbol = instrument.swingSymbol ?? instrument.deskId
+  const pdhLevel = live?.levels.find((l) => l.id === "PDH")?.price ?? instrument.lastHigh ?? null
+  const pdlLevel = live?.levels.find((l) => l.id === "PDL")?.price ?? instrument.lastLow ?? null
+  const dayOpenLevel = live?.dayOpen ?? live?.levels.find((l) => l.id === "DAY_OPEN")?.price ?? null
+  const showSparkline = intradayBars !== undefined || intradayBarsLoading
 
   const stop = (event: MouseEvent) => event.stopPropagation()
 
@@ -359,6 +368,21 @@ export function DeskInstrumentCard({
       </div>
 
       <RangeMetersView meters={meters} decimals={decimals} isId={isId} />
+
+      {showSparkline ? (
+        <IntradaySparklineMini
+          bars={intradayBars?.bars ?? []}
+          pdh={pdhLevel}
+          pdl={pdlLevel}
+          dayOpen={dayOpenLevel}
+          spreadRegime={intradayBars?.spread?.regime ?? null}
+          spreadBps={intradayBars?.spread?.effectiveSpreadBps ?? null}
+          insufficientSpreadData={Boolean(intradayBars?.spread?.insufficientData)}
+          decimals={decimals}
+          isId={isId}
+          loading={intradayBarsLoading}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <div className="space-y-0.5">
@@ -477,6 +501,15 @@ export function DeskInstrumentCard({
           onClick={stop}
           onKeyDown={(event) => event.stopPropagation()}
         >
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            className="h-6 min-h-6 px-2 font-mono-num text-[10px] text-[var(--accent-phi)]"
+            onClick={() => onOpenDeepDive(targetSymbol)}
+          >
+            Swing / DAG →
+          </Button>
           {journalAction}
           <Button
             type="button"
