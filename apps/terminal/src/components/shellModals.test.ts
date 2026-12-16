@@ -81,11 +81,16 @@ describe("V-25 CommandPalette search, CrmBridgeModal scroll, CustomLab/Horizon c
     expect(horSrc).toContain("${rows.length}")
   })
 
-  test("MacroDominoMap labels Node 3 as Broad USD (DTWEXBGS) and reads FRED:DTWEXBGS", () => {
+  test("MacroDominoMap v2 labels Broad USD (DTWEXBGS) and reads FRED:DTWEXBGS without DXY mislabeling", () => {
     const src = readFileSync(resolve(import.meta.dir, "MacroDominoMap.tsx"), "utf8")
-    expect(src).toContain("3. BROAD USD (DTWEXBGS)")
-    expect(src).not.toContain("3. BROAD USD (DXY)")
-    expect(src).toContain('FRED:DTWEXBGS')
+    const dagSrc = readFileSync(resolve(import.meta.dir, "transmission/transmissionDagBuilder.ts"), "utf8")
+    const svgSrc = readFileSync(resolve(import.meta.dir, "transmission/TransmissionDagSvg.tsx"), "utf8")
+    expect(src).toContain("Broad USD (DTWEXBGS)")
+    expect(src).toContain("FRED:DTWEXBGS")
+    expect(dagSrc).toContain("FRED:DTWEXBGS")
+    expect(svgSrc).toContain("BROAD USD (DTWEXBGS)")
+    expect(src).not.toContain("Broad USD (DXY)")
+    expect(svgSrc).not.toContain("BROAD USD (DXY)")
   })
 
   test("navigation.ts cleans stale 900+/14-asset subtitles and maps quant_formula alias", () => {
@@ -110,6 +115,14 @@ describe("V-25 CommandPalette search, CrmBridgeModal scroll, CustomLab/Horizon c
       resolve(import.meta.dir, "CustomLabCompareTab.tsx"),
       resolve(import.meta.dir, "HorizonAlignmentMatrix.tsx"),
       resolve(import.meta.dir, "MacroDominoMap.tsx"),
+      resolve(import.meta.dir, "transmission/transmissionTypes.ts"),
+      resolve(import.meta.dir, "transmission/transmissionDagBuilder.ts"),
+      resolve(import.meta.dir, "transmission/TransmissionSynthesisHeader.tsx"),
+      resolve(import.meta.dir, "transmission/TransmissionDagSvg.tsx"),
+      resolve(import.meta.dir, "transmission/TransmissionInspectorBar.tsx"),
+      resolve(import.meta.dir, "transmission/TransmissionFullscreenModal.tsx"),
+      resolve(import.meta.dir, "../workspaces/OverviewWorkspace.tsx"),
+      resolve(import.meta.dir, "../workspaces/overview/OverviewBeginnerFlow.tsx"),
       resolve(import.meta.dir, "CrmBridgeModal.tsx"),
       resolve(import.meta.dir, "funnel/ProvenanceDrawer.tsx"),
       resolve(import.meta.dir, "funnel/GlossaryModal.tsx"),

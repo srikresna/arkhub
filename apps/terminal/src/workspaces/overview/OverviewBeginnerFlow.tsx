@@ -7,7 +7,12 @@ import type {
   MorningDigestCalendarEvent,
   MorningDigestMaterialChange,
   MorningDigestPayload,
-  WatchMacroResponse
+  WatchDecisionSheetResponse,
+  WatchGexCtaResponse,
+  WatchImpactResponse,
+  WatchMacroResponse,
+  WatchQuantCorrelationResponse,
+  WatchQuantWorkbenchResponse
 } from "@/lib/api"
 import { formatSigned, localizeMaterialChangeMetric } from "@/lib/format"
 import { stripDuplicateCalendarCountryPrefix } from "@/workspaces/events/intelHelpers"
@@ -41,6 +46,12 @@ interface OverviewBeginnerFlowProps {
   >
   readonly activeQuadrant: string | null
   readonly activeRegimeScore: number | null
+  readonly macroData?: WatchMacroResponse | null
+  readonly impactData?: WatchImpactResponse | null
+  readonly workbenchData?: WatchQuantWorkbenchResponse | null
+  readonly correlationsData?: WatchQuantCorrelationResponse | Record<string, unknown> | null
+  readonly gexCtaData?: WatchGexCtaResponse | null
+  readonly decisionSheetData?: WatchDecisionSheetResponse | null
 }
 
 export function OverviewBeginnerFlow({
@@ -50,7 +61,13 @@ export function OverviewBeginnerFlow({
   seriesBundles,
   liveOverrideMap,
   activeQuadrant,
-  activeRegimeScore
+  activeRegimeScore,
+  macroData = null,
+  impactData = null,
+  workbenchData = null,
+  correlationsData = null,
+  gexCtaData = null,
+  decisionSheetData = null
 }: OverviewBeginnerFlowProps) {
   return (
     <>
@@ -60,7 +77,16 @@ export function OverviewBeginnerFlow({
         cashDrainFlag={cashDrainFlag}
       />
 
-      <MacroDominoMap seriesBundles={seriesBundles} assets={assets} />
+      <MacroDominoMap
+        seriesBundles={seriesBundles}
+        assets={assets}
+        macroData={macroData}
+        impactData={impactData}
+        workbenchData={workbenchData}
+        correlationsData={correlationsData}
+        gexCtaData={gexCtaData}
+        decisionSheetData={decisionSheetData}
+      />
 
       <HorizonAlignmentMatrix
         assets={assets}

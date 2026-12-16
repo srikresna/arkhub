@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { isModifiedFromDefault, WATCH_PRESETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
-import { watchApi, watchI101Api, type AssetImpactItem } from "@/lib/api"
+import { isTerminalPreviewMode, watchApi, watchI101Api, type AssetImpactItem } from "@/lib/api"
 import { formatSigned, humanizeStatusToken } from "@/lib/format"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
@@ -82,6 +82,23 @@ export function OverviewWorkspace() {
     queryKey: ["watch", "i101", "decision-sheet"],
     queryFn: () => watchI101Api.decisionSheet(),
     staleTime: 60_000,
+    retry: false
+  })
+
+  const corrQuery = useQuery({
+    queryKey: ["watch", "quant", "correlation"],
+    queryFn: watchApi.quantCorrelation,
+    enabled: !isTerminalPreviewMode(),
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+
+  const gexCtaQuery = useQuery({
+    queryKey: ["watch", "i101", "gex-cta"],
+    queryFn: ({ signal }) => watchI101Api.gexCta(signal),
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
     retry: false
   })
 
@@ -526,6 +543,12 @@ export function OverviewWorkspace() {
         liveOverrideMap={liveOverrideMap}
         activeQuadrant={activeQuadrant}
         activeRegimeScore={activeRegimeScore}
+        macroData={macroQuery.data ?? null}
+        impactData={impactQuery.data ?? null}
+        workbenchData={workbenchQuery.data ?? null}
+        correlationsData={corrQuery.data ?? null}
+        gexCtaData={gexCtaQuery.data ?? null}
+        decisionSheetData={sheetQuery.data ?? null}
       />
 
       <OverviewAssetMap
