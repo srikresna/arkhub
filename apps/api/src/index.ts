@@ -35,15 +35,43 @@ import { evaluateUpcomingEventCountdownAlerts } from "./services/watchAlerts"
 import { closeWatchBus, initWatchBus } from "./services/watchBus"
 import { awaitPendingIngestAlerts } from "./services/watchIngest"
 import {
+  createDbOperationalMetricsCollector,
   logStructuredHttpError,
   recordHttpRequest,
-  renderPrometheusMetrics,
+  registerOperationalMetricsCollector,
+  renderPrometheusMetricsAsync,
   resolveRequestId,
   verifyObservabilityToken
 } from "./services/observability"
 
 const COUNTDOWN_ADVISORY_LOCK_ID = 884201
 export const HEALTH_DB_TIMEOUT_MS = 5_000
+const METRICS_DB_TIMEOUT_MS = 3_000
+
+const dbOperationalMetricsCollector = createDbOperationalMetricsCollector((op) =>
+  appRuntime.runPromise(
+    Effect.gen(function* () {
+      const dbService = yield* DbService
+      return yield* dbService.query((db) => op(db as never), "metricsOperationalProbe")
+    })
+  )
+)
+
+registerOperationalMetricsCollector(() => {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  return Promise.race([
+    dbOperationalMetricsCollector(),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error("Operational metrics DB probe timeout")),
+        METRICS_DB_TIMEOUT_MS
+      )
+      timer.unref?.()
+    })
+  ]).finally(() => {
+    if (timer) clearTimeout(timer)
+  })
+})
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
 const authLimiter = new SlidingWindowRateLimiter(
@@ -469,7 +497,8 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
       }
     }
     const requestId = requestTraceMap.get(request)?.requestId ?? resolveRequestId(request)
-    return new Response(renderPrometheusMetrics(), {
+    const metricsText = await renderPrometheusMetricsAsync()
+    return new Response(metricsText, {
       status: 200,
       headers: {
         "Content-Type": "text/plain; version=0.0.4; charset=utf-8",

@@ -39,23 +39,17 @@ export function asAlertRecord(v: unknown): Record<string, unknown> | null {
 }
 
 function asOptionalBool(...vals: readonly unknown[]): boolean | null {
-  for (const v of vals) {
-    if (typeof v === "boolean") return v
-  }
+  for (const v of vals) if (typeof v === "boolean") return v
   return null
 }
 
 function asOptionalNum(...vals: readonly unknown[]): number | null {
-  for (const v of vals) {
-    if (typeof v === "number" && Number.isFinite(v)) return v
-  }
+  for (const v of vals) if (typeof v === "number" && Number.isFinite(v)) return v
   return null
 }
 
 function asOptionalStr(...vals: readonly unknown[]): string | null {
-  for (const v of vals) {
-    if (typeof v === "string" && v.trim()) return v.trim()
-  }
+  for (const v of vals) if (typeof v === "string" && v.trim()) return v.trim()
   return null
 }
 
@@ -235,21 +229,13 @@ export function detectIngestAlertEvents(input: {
 
   const prevDailyPulse = extractPulseRiskGates(input.previousSnapshots["macro:daily_pulse"] ?? null)
   const nextDailyPulse = extractPulseRiskGates(input.nextSnapshots["macro:daily_pulse"] ?? null)
-  const hasDailyPulsePair = Boolean(
-    input.previousSnapshots["macro:daily_pulse"] && input.nextSnapshots["macro:daily_pulse"]
-  )
-
+  const hasDailyPulsePair = Boolean(input.previousSnapshots["macro:daily_pulse"] && input.nextSnapshots["macro:daily_pulse"])
   const prevDeepPulse = extractPulseRiskGates(input.previousSnapshots["macro:deep_bundles"] ?? null)
   const nextDeepPulse = extractPulseRiskGates(input.nextSnapshots["macro:deep_bundles"] ?? null)
-  const hasDeepPair = Boolean(
-    input.previousSnapshots["macro:deep_bundles"] && input.nextSnapshots["macro:deep_bundles"]
-  )
-
+  const hasDeepPair = Boolean(input.previousSnapshots["macro:deep_bundles"] && input.nextSnapshots["macro:deep_bundles"])
   const prevLiqPulse = extractPulseRiskGates(input.previousSnapshots["macro:liquidity_pulse"] ?? null)
   const nextLiqPulse = extractPulseRiskGates(input.nextSnapshots["macro:liquidity_pulse"] ?? null)
-  const hasLiqPair = Boolean(
-    input.previousSnapshots["macro:liquidity_pulse"] && input.nextSnapshots["macro:liquidity_pulse"]
-  )
+  const hasLiqPair = Boolean(input.previousSnapshots["macro:liquidity_pulse"] && input.nextSnapshots["macro:liquidity_pulse"])
 
   const ebpTransition = resolvePairedGateFlip([
     { prev: prevRegime.ebpGuardExplicit, next: nextRegime.ebpGuardExplicit, paired: hasRegimePair },
@@ -278,10 +264,7 @@ export function detectIngestAlertEvents(input: {
 
   if (regimeChanged) {
     alerts.push({
-      userId: null,
-      eventType: "REGIME_SHIFT",
-      severity: "warn",
-      symbol: null,
+      userId: null, eventType: "REGIME_SHIFT", severity: "warn", symbol: null,
       title: `Regime shift: ${nextRegime.label ?? "UPDATED"} (${nextRegime.quadrant ?? "N/A"})`,
       detail: `Macro regime moved from ${prevRegime.label ?? "N/A"} / ${prevRegime.quadrant ?? "N/A"} to ${nextRegime.label ?? "N/A"} / ${nextRegime.quadrant ?? "N/A"}.`,
       deliveredChannels: ["in_app"]
@@ -290,52 +273,34 @@ export function detectIngestAlertEvents(input: {
 
   let anyRiskGateFlipped = false
   const flippedGateSymbols = new Set<string>()
-
-  if (ebpTransition.comparable && ebpTransition.prev !== ebpTransition.next) {
+  const gateSpecs = [
+    {
+      t: ebpTransition, code: "EBP",
+      onTitle: "EBP Tail Risk Guard ACTIVATED", offTitle: "EBP Tail Risk Guard Cleared",
+      onDetail: "Credit Excess Bond Premium crossed tail-risk threshold; defensive sizing posture enforced.",
+      offDetail: "Credit Excess Bond Premium normalized below tail-risk guard level."
+    },
+    {
+      t: sofrTransition, code: "SOFR",
+      onTitle: "SOFR Scarcity Risk Gate ACTIVATED", offTitle: "SOFR Scarcity Risk Gate Cleared",
+      onDetail: "Repo plumbing funding spread signaled reserve scarcity stress.",
+      offDetail: "SOFR–IORB funding spread normalized."
+    },
+    {
+      t: cashDrainTransition, code: "CASH_DRAIN",
+      onTitle: "Treasury Cash-Drain Alert ACTIVE", offTitle: "Treasury Cash-Drain Alert Cleared",
+      onDetail: "Elevated TGA rebuild / net liquidity withdrawal detected across Fed plumbing.",
+      offDetail: "Net liquidity cash-drain pressure subsided."
+    }
+  ] as const
+  for (const g of gateSpecs) {
+    if (!g.t.comparable || g.t.prev === g.t.next) continue
     anyRiskGateFlipped = true
-    flippedGateSymbols.add("EBP")
+    flippedGateSymbols.add(g.code)
     alerts.push({
-      userId: null,
-      eventType: "RISK_GATE_FLIP",
-      severity: ebpTransition.next ? "critical" : "info",
-      symbol: null,
-      title: ebpTransition.next ? "EBP Tail Risk Guard ACTIVATED" : "EBP Tail Risk Guard Cleared",
-      detail: ebpTransition.next
-        ? "Credit Excess Bond Premium crossed tail-risk threshold; defensive sizing posture enforced."
-        : "Credit Excess Bond Premium normalized below tail-risk guard level.",
-      deliveredChannels: ["in_app"]
-    })
-  }
-
-  if (sofrTransition.comparable && sofrTransition.prev !== sofrTransition.next) {
-    anyRiskGateFlipped = true
-    flippedGateSymbols.add("SOFR")
-    alerts.push({
-      userId: null,
-      eventType: "RISK_GATE_FLIP",
-      severity: sofrTransition.next ? "critical" : "info",
-      symbol: null,
-      title: sofrTransition.next ? "SOFR Scarcity Risk Gate ACTIVATED" : "SOFR Scarcity Risk Gate Cleared",
-      detail: sofrTransition.next
-        ? "Repo plumbing funding spread signaled reserve scarcity stress."
-        : "SOFR–IORB funding spread normalized.",
-      deliveredChannels: ["in_app"]
-    })
-  }
-
-  if (cashDrainTransition.comparable && cashDrainTransition.prev !== cashDrainTransition.next) {
-    anyRiskGateFlipped = true
-    flippedGateSymbols.add("CASH_DRAIN")
-    alerts.push({
-      userId: null,
-      eventType: "RISK_GATE_FLIP",
-      severity: cashDrainTransition.next ? "critical" : "info",
-      symbol: null,
-      title: cashDrainTransition.next ? "Treasury Cash-Drain Alert ACTIVE" : "Treasury Cash-Drain Alert Cleared",
-      detail: cashDrainTransition.next
-        ? "Elevated TGA rebuild / net liquidity withdrawal detected across Fed plumbing."
-        : "Net liquidity cash-drain pressure subsided.",
-      deliveredChannels: ["in_app"]
+      userId: null, eventType: "RISK_GATE_FLIP", severity: g.t.next ? "critical" : "info",
+      symbol: null, title: g.t.next ? g.onTitle : g.offTitle,
+      detail: g.t.next ? g.onDetail : g.offDetail, deliveredChannels: ["in_app"]
     })
   }
 

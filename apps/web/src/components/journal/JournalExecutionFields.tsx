@@ -1,5 +1,7 @@
+import type { KeyboardEvent } from "react"
+import { Plus, X } from "@phosphor-icons/react"
 import type { Locale } from "@phark/shared"
-import { Badge, Field, Input, Select, type SelectOption } from "../ui/Primitives"
+import { Badge, Button, Field, Input, Select, type SelectOption } from "../ui/Primitives"
 
 export interface JournalExecutionDraft {
   readonly entryPrice: string
@@ -11,6 +13,9 @@ export interface JournalExecutionDraft {
   readonly sizeUnit: string
   readonly contractMultiplier: string
   readonly accountEquityAtEntry: string
+  readonly fees: string
+  readonly openedAt: string
+  readonly closedAt: string
 }
 
 export const EMPTY_JOURNAL_EXECUTION_DRAFT: JournalExecutionDraft = {
@@ -22,7 +27,10 @@ export const EMPTY_JOURNAL_EXECUTION_DRAFT: JournalExecutionDraft = {
   positionSize: "",
   sizeUnit: "lots",
   contractMultiplier: "",
-  accountEquityAtEntry: ""
+  accountEquityAtEntry: "",
+  fees: "",
+  openedAt: "",
+  closedAt: ""
 }
 
 const SIZE_UNIT_OPTIONS: SelectOption[] = [
@@ -211,6 +219,119 @@ export function JournalExecutionFields({
           />
         </Field>
       </div>
+
+      <div className="grid gap-3.5 sm:grid-cols-3">
+        <Field label={locale === "id" ? "Biaya / Komisi" : "Fees / Commission"} htmlFor="exec-fees">
+          <Input
+            id="exec-fees"
+            type="number"
+            step="any"
+            placeholder="4.80"
+            prefix="$"
+            value={value.fees}
+            onChange={(e) => onChange({ fees: e.target.value })}
+            className="font-mono-num"
+          />
+        </Field>
+
+        <Field
+          label={locale === "id" ? "Waktu Entry (Opened At)" : "Opened At"}
+          htmlFor="exec-opened-at"
+          meta="Killzone"
+        >
+          <Input
+            id="exec-opened-at"
+            type="datetime-local"
+            value={value.openedAt}
+            onChange={(e) => onChange({ openedAt: e.target.value })}
+            className="font-mono-num"
+          />
+        </Field>
+
+        <Field
+          label={locale === "id" ? "Waktu Exit (Closed At)" : "Closed At"}
+          htmlFor="exec-closed-at"
+        >
+          <Input
+            id="exec-closed-at"
+            type="datetime-local"
+            value={value.closedAt}
+            onChange={(e) => onChange({ closedAt: e.target.value })}
+            className="font-mono-num"
+          />
+        </Field>
+      </div>
     </div>
+  )
+}
+
+export interface JournalSetupTagsFieldProps {
+  readonly locale: Locale
+  readonly tags: readonly string[]
+  readonly inputValue: string
+  readonly onInputChange: (val: string) => void
+  readonly onCommit: () => void
+  readonly onRemove: (tag: string) => void
+}
+
+export function JournalSetupTagsField({
+  locale,
+  tags,
+  inputValue,
+  onInputChange,
+  onCommit,
+  onRemove
+}: JournalSetupTagsFieldProps) {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault()
+      onCommit()
+    }
+  }
+
+  return (
+    <Field
+      label={locale === "id" ? "Tag Setup" : "Setup Tags"}
+      htmlFor="trade-setup-tags"
+      meta={locale === "id" ? "Pisahkan dengan koma atau Enter" : "Comma or Enter to add"}
+    >
+      <div className="space-y-2">
+        {tags.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="font-mono-num inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs text-[var(--ink-primary)]"
+              >
+                <span>#{tag}</span>
+                <button
+                  type="button"
+                  aria-label={locale === "id" ? `Hapus tag ${tag}` : `Remove tag ${tag}`}
+                  onClick={() => onRemove(tag)}
+                  className="rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--semantic-loss)]"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex gap-2">
+          <Input
+            id="trade-setup-tags"
+            placeholder="ny_am, silver_bullet, fvg"
+            value={inputValue}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onBlur={onCommit}
+            className="font-mono-num flex-1"
+          />
+          <Button type="button" variant="secondary" onClick={onCommit}>
+            <Plus size={14} aria-hidden="true" />
+            <span>{locale === "id" ? "Tambah" : "Add"}</span>
+          </Button>
+        </div>
+      </div>
+    </Field>
   )
 }

@@ -33,7 +33,7 @@ const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/i
     mermaid.initialize({
       startOnLoad: false,
       theme,
-      securityLevel: "loose",
+      securityLevel: "strict",
       fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
     })
     for (let idx = 0; idx < containers.length; idx += 1) {
@@ -55,7 +55,10 @@ const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/i
           }
         }
       } catch {
-        container.innerHTML = `<pre class="mermaid-fallback">${source}</pre>`
+        const fallback = document.createElement("pre")
+        fallback.className = "mermaid-fallback"
+        fallback.textContent = source
+        container.replaceChildren(fallback)
       }
     }
   }
@@ -67,6 +70,9 @@ const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/i
       : "Scroll horizontally to view all columns →"
     const tables = Array.from(document.querySelectorAll(".sl-markdown-content table"))
     for (const table of tables) {
+      if (!(table instanceof HTMLElement)) {
+        continue
+      }
       if (table.closest(".not-content") || table.dataset.arkScrollHinted === "true") {
         continue
       }

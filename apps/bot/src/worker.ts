@@ -1,34 +1,91 @@
 import { Duration, Effect, Schedule } from "effect"
-import { and, asc, eq, inArray, lte } from "drizzle-orm"
-import {
-  DbService,
-  botJobs,
-  liveSessions,
-  resources,
-  roleSyncLogs,
-  roles,
-  users
-} from "@phark/db"
+import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm"
+import { DbService, botJobs, liveSessions, resources, roleSyncLogs, roles, users } from "@phark/db"
 import { BotConfigService } from "./config"
 import { DiscordBotService } from "./discord"
 import { TelegramBotService } from "./telegram"
 
-function recordLog(entry: {
+export const STALE_PROCESSING_TIMEOUT_MS = 5 * 60_000
+export const REAP_STALE_INTERVAL_SECONDS = 300
+export const DEFAULT_ROLE_SYNC_MAX_ATTEMPTS = 5
+
+export interface StaleProcessingCandidate {
+  readonly id: string
+  readonly source: "bot_jobs" | "role_sync_logs"
+  readonly status: string
+  readonly attempts: number
+  readonly maxAttempts?: number | null
+  readonly updatedAt: Date
+}
+
+export interface StaleJobReapUpdate {
+  readonly id: string
+  readonly source: "bot_jobs" | "role_sync_logs"
+  readonly nextStatus: "pending" | "failed"
+  readonly nextAttempts: number
+  readonly reason: string
+}
+
+export interface StaleJobReapPlan {
+  readonly updates: ReadonlyArray<StaleJobReapUpdate>
+  readonly requeuedCount: number
+  readonly failedCount: number
+  readonly skippedCount: number
+}
+
+export function reapStaleProcessingJobs(
+  jobs: ReadonlyArray<StaleProcessingCandidate>,
+  nowMs: number = Date.now(),
+  staleTimeoutMs: number = STALE_PROCESSING_TIMEOUT_MS
+): StaleJobReapPlan {
+  const safeTimeoutMs = Number.isFinite(staleTimeoutMs) && staleTimeoutMs > 0 ? staleTimeoutMs : STALE_PROCESSING_TIMEOUT_MS
+  const cutoffMs = nowMs - safeTimeoutMs
+  const updates: StaleJobReapUpdate[] = []
+  let requeuedCount = 0
+  let failedCount = 0
+  let skippedCount = 0
+
+  for (const job of jobs) {
+    const updatedMs = job.updatedAt instanceof Date ? job.updatedAt.getTime() : Number.NaN
+    if (job.status !== "processing" || !Number.isFinite(updatedMs) || updatedMs >= cutoffMs) {
+      skippedCount += 1
+      continue
+    }
+    const nextAttempts = (Number.isFinite(job.attempts) && job.attempts >= 0 ? Math.floor(job.attempts) : 0) + 1
+    const maxAttempts =
+      typeof job.maxAttempts === "number" && Number.isFinite(job.maxAttempts) && job.maxAttempts > 0
+        ? Math.floor(job.maxAttempts)
+        : DEFAULT_ROLE_SYNC_MAX_ATTEMPTS
+    const exceeded = nextAttempts >= maxAttempts
+    if (exceeded) failedCount += 1
+    else requeuedCount += 1
+    updates.push({
+      id: job.id,
+      source: job.source,
+      nextStatus: exceeded ? "failed" : "pending",
+      nextAttempts,
+      reason: exceeded
+        ? "Reaped stale processing job: max attempts exceeded"
+        : "Reaped stale processing job back to pending after 5m timeout"
+    })
+  }
+  return { updates, requeuedCount, failedCount, skippedCount }
+}
+
+type SyncLogAction = "assign_role" | "revoke_role" | "invite_group" | "kick_group" | "broadcast" | "dm_notify"
+
+interface SyncLogInput {
   userId?: string | null
   roleId?: string | null
   platform: "discord" | "telegram"
-  action:
-    | "assign_role"
-    | "revoke_role"
-    | "invite_group"
-    | "kick_group"
-    | "broadcast"
-    | "dm_notify"
+  action: SyncLogAction
   status: "synced" | "failed"
   targetId?: string | null
   message: string
   errorDetail?: string | null
-}) {
+}
+
+function recordLog(entry: SyncLogInput) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     yield* dbService.query(
@@ -48,6 +105,39 @@ function recordLog(entry: {
       "botRecordLog"
     )
   })
+}
+
+function withSyncLog<A, E extends { readonly message: string }, R>(
+  effect: Effect.Effect<A, E, R>,
+  base: Omit<SyncLogInput, "status" | "message" | "errorDetail">,
+  okMessage: string,
+  failMessage: string,
+  opts?: { readonly rethrow?: boolean; readonly swallowLogError?: boolean }
+) {
+  return effect.pipe(
+    Effect.tap(() => recordLog({ ...base, status: "synced", message: okMessage })),
+    Effect.catchAll((err) => {
+      const logEff = recordLog({ ...base, status: "failed", message: failMessage, errorDetail: err.message })
+      if (opts?.rethrow) return logEff.pipe(Effect.zipRight(Effect.fail(err)))
+      return opts?.swallowLogError ? logEff.pipe(Effect.catchAll(() => Effect.void)) : logEff
+    })
+  )
+}
+
+function loadTargetRoles(allowedRoleIds: string[], filteredLabel: string, allLabel: string) {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    return allowedRoleIds.length > 0
+      ? yield* dbService.query((db) => db.select().from(roles).where(inArray(roles.id, allowedRoleIds)), filteredLabel)
+      : yield* dbService.query((db) => db.select().from(roles), allLabel)
+  })
+}
+
+function collectBroadcastTargets(targetRoles: ReadonlyArray<typeof roles.$inferSelect>) {
+  return {
+    dcChannels: Array.from(new Set(targetRoles.map((r) => r.broadcastDiscordChannelId).filter(Boolean) as string[])),
+    tgChats: Array.from(new Set(targetRoles.map((r) => r.broadcastTelegramChatId).filter(Boolean) as string[]))
+  }
 }
 
 function handleSyncUserRoles(payload: Record<string, unknown>) {
@@ -104,29 +194,13 @@ function handleSyncUserRoles(payload: Record<string, unknown>) {
     const discordToRemove = Array.from(prevDiscordRoles).filter((id) => !nextDiscordRoles.has(id))
 
     if (user.discordUserId && (discordToAdd.length > 0 || discordToRemove.length > 0)) {
-      yield* discord
-        .syncMemberRoles(user.id, user.discordUserId, discordToAdd, discordToRemove)
-        .pipe(
-          Effect.tap(() =>
-            recordLog({
-              userId: user.id,
-              platform: "discord",
-              action: "assign_role",
-              status: "synced",
-              message: `Synced Discord roles (+${discordToAdd.length} / -${discordToRemove.length}) for ${user.name}`
-            })
-          ),
-          Effect.catchAll((err) =>
-            recordLog({
-              userId: user.id,
-              platform: "discord",
-              action: "assign_role",
-              status: "failed",
-              message: `Discord role sync failed for ${user.name}`,
-              errorDetail: err.message
-            }).pipe(Effect.zipRight(Effect.fail(err)))
-          )
-        )
+      yield* withSyncLog(
+        discord.syncMemberRoles(user.id, user.discordUserId, discordToAdd, discordToRemove),
+        { userId: user.id, platform: "discord", action: "assign_role" },
+        `Synced Discord roles (+${discordToAdd.length} / -${discordToRemove.length}) for ${user.name}`,
+        `Discord role sync failed for ${user.name}`,
+        { rethrow: true }
+      )
     }
 
     if (user.telegramUserId) {
@@ -136,55 +210,19 @@ function handleSyncUserRoles(payload: Record<string, unknown>) {
       yield* Effect.all(
         [
           ...chatsToInvite.map(([chatId, roleName]) =>
-            telegram
-              .createSingleUseInviteAndDm(user.id, user.telegramUserId!, chatId, roleName)
-              .pipe(
-                Effect.tap(() =>
-                  recordLog({
-                    userId: user.id,
-                    platform: "telegram",
-                    action: "invite_group",
-                    status: "synced",
-                    targetId: chatId,
-                    message: `Sent single-use Telegram invite (${roleName}) to ${user.name}`
-                  })
-                ),
-                Effect.catchAll((err) =>
-                  recordLog({
-                    userId: user.id,
-                    platform: "telegram",
-                    action: "invite_group",
-                    status: "failed",
-                    targetId: chatId,
-                    message: `Telegram invite failed for ${user.name}`,
-                    errorDetail: err.message
-                  })
-                )
-              )
+            withSyncLog(
+              telegram.createSingleUseInviteAndDm(user.id, user.telegramUserId!, chatId, roleName),
+              { userId: user.id, platform: "telegram", action: "invite_group", targetId: chatId },
+              `Sent single-use Telegram invite (${roleName}) to ${user.name}`,
+              `Telegram invite failed for ${user.name}`
+            )
           ),
           ...chatsToKick.map((chatId) =>
-            telegram.kickFromGroup(user.id, user.telegramUserId!, chatId).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "kick_group",
-                  status: "synced",
-                  targetId: chatId,
-                  message: `Removed ${user.name} from revoked Telegram group ${chatId}`
-                })
-              ),
-              Effect.catchAll((err) =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "kick_group",
-                  status: "failed",
-                  targetId: chatId,
-                  message: `Telegram kick failed for ${user.name}`,
-                  errorDetail: err.message
-                })
-              )
+            withSyncLog(
+              telegram.kickFromGroup(user.id, user.telegramUserId!, chatId),
+              { userId: user.id, platform: "telegram", action: "kick_group", targetId: chatId },
+              `Removed ${user.name} from revoked Telegram group ${chatId}`,
+              `Telegram kick failed for ${user.name}`
             )
           )
         ],
@@ -201,85 +239,38 @@ function handleBroadcastResource(payload: Record<string, unknown>) {
     const discord = yield* DiscordBotService
     const telegram = yield* TelegramBotService
     const resourceId = String(payload.resourceId ?? "")
-    const [item] = yield* dbService.query(
-      (db) => db.select().from(resources).where(eq(resources.id, resourceId)),
-      "workerGetResource"
-    )
+    const [item] = yield* dbService.query((db) => db.select().from(resources).where(eq(resources.id, resourceId)), "workerGetResource")
     if (!item) return
 
-    const targetRoles =
-      item.allowedRoleIds.length > 0
-        ? yield* dbService.query(
-            (db) => db.select().from(roles).where(inArray(roles.id, item.allowedRoleIds)),
-            "workerResourceRoles"
-          )
-        : yield* dbService.query((db) => db.select().from(roles), "workerAllRoles")
-
+    const targetRoles = yield* loadTargetRoles(item.allowedRoleIds, "workerResourceRoles", "workerAllRoles")
     const text = `ΦARK Library · ${item.type.toUpperCase()}\n${item.title} (${item.category})\n${config.webUrl}/app/library/${item.id}`
-
-    const dcChannels = Array.from(
-      new Set(targetRoles.map((r) => r.broadcastDiscordChannelId).filter(Boolean) as string[])
-    )
-    const tgChats = Array.from(
-      new Set(targetRoles.map((r) => r.broadcastTelegramChatId).filter(Boolean) as string[])
-    )
+    const { dcChannels, tgChats } = collectBroadcastTargets(targetRoles)
 
     yield* Effect.all(
       [
         ...dcChannels.map((ch) =>
-          discord.postChannelMessage(ch, text).pipe(
-            Effect.tap(() =>
-              recordLog({
-                platform: "discord",
-                action: "broadcast",
-                status: "synced",
-                targetId: ch,
-                message: `Broadcasted resource "${item.title}" to Discord`
-              })
-            ),
-            Effect.catchAll((err) =>
-              recordLog({
-                platform: "discord",
-                action: "broadcast",
-                status: "failed",
-                targetId: ch,
-                message: `Broadcast resource "${item.title}" to Discord failed`,
-                errorDetail: err.message
-              }).pipe(Effect.catchAll(() => Effect.void))
-            )
+          withSyncLog(
+            discord.postChannelMessage(ch, text),
+            { platform: "discord", action: "broadcast", targetId: ch },
+            `Broadcasted resource "${item.title}" to Discord`,
+            `Broadcast resource "${item.title}" to Discord failed`,
+            { swallowLogError: true }
           )
         ),
         ...tgChats.map((ch) =>
-          telegram.sendMessage(ch, text).pipe(
-            Effect.tap(() =>
-              recordLog({
-                platform: "telegram",
-                action: "broadcast",
-                status: "synced",
-                targetId: ch,
-                message: `Broadcasted resource "${item.title}" to Telegram`
-              })
-            ),
-            Effect.catchAll((err) =>
-              recordLog({
-                platform: "telegram",
-                action: "broadcast",
-                status: "failed",
-                targetId: ch,
-                message: `Broadcast resource "${item.title}" to Telegram failed`,
-                errorDetail: err.message
-              }).pipe(Effect.catchAll(() => Effect.void))
-            )
+          withSyncLog(
+            telegram.sendMessage(ch, text),
+            { platform: "telegram", action: "broadcast", targetId: ch },
+            `Broadcasted resource "${item.title}" to Telegram`,
+            `Broadcast resource "${item.title}" to Telegram failed`,
+            { swallowLogError: true }
           )
         )
       ],
       { concurrency: 4 }
     )
 
-    yield* dbService.query(
-      (db) => db.update(resources).set({ announcedAt: new Date() }).where(eq(resources.id, item.id)),
-      "markResourceAnnounced"
-    )
+    yield* dbService.query((db) => db.update(resources).set({ announcedAt: new Date() }).where(eq(resources.id, item.id)), "markResourceAnnounced")
   }).pipe(Effect.withSpan("worker.broadcastResource"))
 }
 
@@ -291,84 +282,74 @@ function handleRemindLive(payload: Record<string, unknown>) {
     const sessionId = String(payload.sessionId ?? "")
     const stage = String(payload.stage ?? "1h_before")
 
-    const [session] = yield* dbService.query(
-      (db) => db.select().from(liveSessions).where(eq(liveSessions.id, sessionId)),
-      "workerGetSession"
-    )
+    const [session] = yield* dbService.query((db) => db.select().from(liveSessions).where(eq(liveSessions.id, sessionId)), "workerGetSession")
     if (!session) return
 
-    const targetRoles =
-      session.allowedRoleIds.length > 0
-        ? yield* dbService.query(
-            (db) => db.select().from(roles).where(inArray(roles.id, session.allowedRoleIds)),
-            "workerLiveRoles"
-          )
-        : yield* dbService.query((db) => db.select().from(roles), "workerAllLiveRoles")
-
-    const prefix =
-      stage === "live_now"
-        ? "ΦARK LIVE NOW"
-        : stage === "15m_before"
-          ? "ΦARK Live · 15 Menit Lagi"
-          : "ΦARK Live · 1 Jam Lagi"
+    const targetRoles = yield* loadTargetRoles(session.allowedRoleIds, "workerLiveRoles", "workerAllLiveRoles")
+    const prefix = stage === "live_now" ? "ΦARK LIVE NOW" : stage === "15m_before" ? "ΦARK Live · 15 Menit Lagi" : "ΦARK Live · 1 Jam Lagi"
     const text = `${prefix}: ${session.title}\nHost: ${session.mentorName}\nJoin: ${session.joinUrl}`
-
-    const dcChannels = Array.from(
-      new Set(targetRoles.map((r) => r.broadcastDiscordChannelId).filter(Boolean) as string[])
-    )
-    const tgChats = Array.from(
-      new Set(targetRoles.map((r) => r.broadcastTelegramChatId).filter(Boolean) as string[])
-    )
+    const { dcChannels, tgChats } = collectBroadcastTargets(targetRoles)
 
     yield* Effect.all(
       [
         ...dcChannels.map((ch) =>
-          discord.postChannelMessage(ch, text).pipe(
-            Effect.catchAll((err) =>
-              Effect.logWarning("Discord live reminder failed", {
-                sessionId: session.id,
-                channelId: ch,
-                error: err.message
-              })
-            )
-          )
+          discord
+            .postChannelMessage(ch, text)
+            .pipe(Effect.catchAll((err) => Effect.logWarning("Discord live reminder failed", { sessionId: session.id, channelId: ch, error: err.message })))
         ),
         ...tgChats.map((ch) =>
-          telegram.sendMessage(ch, text).pipe(
-            Effect.catchAll((err) =>
-              Effect.logWarning("Telegram live reminder failed", {
-                sessionId: session.id,
-                chatId: ch,
-                error: err.message
-              })
-            )
-          )
+          telegram
+            .sendMessage(ch, text)
+            .pipe(Effect.catchAll((err) => Effect.logWarning("Telegram live reminder failed", { sessionId: session.id, chatId: ch, error: err.message })))
         )
       ],
       { concurrency: 4 }
     )
 
     yield* dbService.query(
-      (db) =>
-        db
-          .update(liveSessions)
-          .set(
-            stage === "live_now"
-              ? { reminderStartSentAt: new Date() }
-              : { reminder1hSentAt: new Date() }
-          )
-          .where(eq(liveSessions.id, session.id)),
+      (db) => db.update(liveSessions).set(stage === "live_now" ? { reminderStartSentAt: new Date() } : { reminder1hSentAt: new Date() }).where(eq(liveSessions.id, session.id)),
       "markLiveReminded"
     )
   }).pipe(Effect.withSpan("worker.remindLive"))
+}
+
+function sendSilentDmBoth(
+  user: { readonly id: string; readonly discordUserId: string | null; readonly telegramUserId: string | null },
+  text: string,
+  discordMsg: string,
+  telegramMsg: string
+) {
+  return Effect.gen(function* () {
+    const discord = yield* DiscordBotService
+    const telegram = yield* TelegramBotService
+    yield* Effect.all(
+      [
+        user.discordUserId
+          ? discord.sendDm(user.id, user.discordUserId, text).pipe(
+              Effect.tap(() =>
+                recordLog({ userId: user.id, platform: "discord", action: "dm_notify", status: "synced", message: discordMsg })
+              ),
+              Effect.catchAll(() => Effect.void)
+            )
+          : Effect.void,
+        user.telegramUserId
+          ? telegram.sendMessage(user.telegramUserId, text, user.id).pipe(
+              Effect.tap(() =>
+                recordLog({ userId: user.id, platform: "telegram", action: "dm_notify", status: "synced", message: telegramMsg })
+              ),
+              Effect.catchAll(() => Effect.void)
+            )
+          : Effect.void
+      ],
+      { concurrency: "unbounded" }
+    )
+  })
 }
 
 function handleNotifyReview(payload: Record<string, unknown>) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const config = yield* BotConfigService
-    const discord = yield* DiscordBotService
-    const telegram = yield* TelegramBotService
     const userId = String(payload.userId ?? "")
     const symbol = String(payload.symbol ?? "")
     const mentorName = String(payload.mentorName ?? "Mentor")
@@ -382,39 +363,11 @@ function handleNotifyReview(payload: Record<string, unknown>) {
     if (!user) return
 
     const text = `ΦARK Mentor Review · ${symbol}\nMentor: ${mentorName} · Skor Disiplin: ${score}/5\n${config.webUrl}/app/journal/${journalId}`
-
-    yield* Effect.all(
-      [
-        user.discordUserId
-          ? discord.sendDm(user.id, user.discordUserId, text).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "discord",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Notified ${user.name} about mentor review on ${symbol}`
-                })
-              ),
-              Effect.catchAll(() => Effect.void)
-            )
-          : Effect.void,
-        user.telegramUserId
-          ? telegram.sendMessage(user.telegramUserId, text, user.id).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Sent Telegram review notification to ${user.name} (${symbol})`
-                })
-              ),
-              Effect.catchAll(() => Effect.void)
-            )
-          : Effect.void
-      ],
-      { concurrency: "unbounded" }
+    yield* sendSilentDmBoth(
+      user,
+      text,
+      `Notified ${user.name} about mentor review on ${symbol}`,
+      `Sent Telegram review notification to ${user.name} (${symbol})`
     )
   }).pipe(Effect.withSpan("worker.notifyReview"))
 }
@@ -423,8 +376,6 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const config = yield* BotConfigService
-    const discord = yield* DiscordBotService
-    const telegram = yield* TelegramBotService
     const userId = String(payload.userId ?? "")
     const rankRoman = payload.rankRoman ? String(payload.rankRoman) : null
     const rankName = payload.rankName ? String(payload.rankName) : null
@@ -440,47 +391,15 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
     if (!user) return
 
     const lines: string[] = ["ΦARK Discipline Milestone"]
-    if (rankName && rankRoman) {
-      lines.push(`Rank Up: ${rankRoman} · ${rankName} (${phiPoints} ΦP)`)
-    }
-    if (newBadges.length > 0) {
-      lines.push(`Medali: ${newBadges.join(", ")}`)
-    }
+    if (rankName && rankRoman) lines.push(`Rank Up: ${rankRoman} · ${rankName} (${phiPoints} ΦP)`)
+    if (newBadges.length > 0) lines.push(`Medali: ${newBadges.join(", ")}`)
     lines.push(`${config.webUrl}/app/profile`)
-    const text = lines.join("\n")
 
-    yield* Effect.all(
-      [
-        user.discordUserId
-          ? discord.sendDm(user.id, user.discordUserId, text).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "discord",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Sent Discord milestone notification to ${user.name}`
-                })
-              ),
-              Effect.catchAll(() => Effect.void)
-            )
-          : Effect.void,
-        user.telegramUserId
-          ? telegram.sendMessage(user.telegramUserId, text, user.id).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Sent Telegram milestone notification to ${user.name}`
-                })
-              ),
-              Effect.catchAll(() => Effect.void)
-            )
-          : Effect.void
-      ],
-      { concurrency: "unbounded" }
+    yield* sendSilentDmBoth(
+      user,
+      lines.join("\n"),
+      `Sent Discord milestone notification to ${user.name}`,
+      `Sent Telegram milestone notification to ${user.name}`
     )
   }).pipe(Effect.withSpan("worker.notifyMilestone"))
 }
@@ -503,54 +422,35 @@ export function handleRemindPersonal(payload: Record<string, unknown>) {
     if (!user) return
 
     const messageText = `ΦARK · ${title}\n\n${body}`
+    const logPersonal = (platform: "discord" | "telegram", ok: boolean, err?: unknown) =>
+      recordLog({
+        userId: user.id,
+        platform,
+        action: "dm_notify",
+        status: ok ? "synced" : "failed",
+        message: ok
+          ? `Sent ${platform === "discord" ? "Discord" : "Telegram"} personal reminder (${title}) to ${user.name}`
+          : `${platform === "discord" ? "Discord" : "Telegram"} personal reminder (${title}) failed for ${user.name}`,
+        ...(ok ? {} : { errorDetail: err instanceof Error ? err.message : String(err) })
+      }).pipe(Effect.catchAll(() => Effect.void))
 
     yield* Effect.all(
       [
         sendDiscord && user.discordUserId
-          ? discord.sendDm(user.id, user.discordUserId, messageText).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "discord",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Sent Discord personal reminder (${title}) to ${user.name}`
-                })
-              ),
-              Effect.catchAll((err) =>
-                recordLog({
-                  userId: user.id,
-                  platform: "discord",
-                  action: "dm_notify",
-                  status: "failed",
-                  message: `Discord personal reminder (${title}) failed for ${user.name}`,
-                  errorDetail: err instanceof Error ? err.message : String(err)
-                }).pipe(Effect.catchAll(() => Effect.void))
+          ? discord
+              .sendDm(user.id, user.discordUserId, messageText)
+              .pipe(
+                Effect.tap(() => logPersonal("discord", true)),
+                Effect.catchAll((err) => logPersonal("discord", false, err))
               )
-            )
           : Effect.void,
         sendTelegram && user.telegramUserId
-          ? telegram.sendMessage(user.telegramUserId, messageText, user.id).pipe(
-              Effect.tap(() =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "dm_notify",
-                  status: "synced",
-                  message: `Sent Telegram personal reminder (${title}) to ${user.name}`
-                })
-              ),
-              Effect.catchAll((err) =>
-                recordLog({
-                  userId: user.id,
-                  platform: "telegram",
-                  action: "dm_notify",
-                  status: "failed",
-                  message: `Telegram personal reminder (${title}) failed for ${user.name}`,
-                  errorDetail: err instanceof Error ? err.message : String(err)
-                }).pipe(Effect.catchAll(() => Effect.void))
+          ? telegram
+              .sendMessage(user.telegramUserId, messageText, user.id)
+              .pipe(
+                Effect.tap(() => logPersonal("telegram", true)),
+                Effect.catchAll((err) => logPersonal("telegram", false, err))
               )
-            )
           : Effect.void
       ],
       { concurrency: "unbounded" }
@@ -590,20 +490,13 @@ function processJob(job: typeof botJobs.$inferSelect) {
     yield* runner.pipe(
       Effect.tap(() =>
         dbService.query(
-          (db) =>
-            db
-              .update(botJobs)
-              .set({ status: "done", lastError: null, updatedAt: new Date() })
-              .where(eq(botJobs.id, job.id)),
+          (db) => db.update(botJobs).set({ status: "done", lastError: null, updatedAt: new Date() }).where(eq(botJobs.id, job.id)),
           "completeBotJob"
         )
       ),
-      Effect.catchAll((err) =>
-        Effect.logWarning("Bot job failed", {
-          jobId: job.id,
-          type: job.type,
-          error: err instanceof Error ? err.message : String(err)
-        }).pipe(
+      Effect.catchAll((err) => {
+        const errorMsg = err instanceof Error ? err.message : String(err)
+        return Effect.logWarning("Bot job failed", { jobId: job.id, type: job.type, error: errorMsg }).pipe(
           Effect.zipRight(
             dbService.query(
               (db) =>
@@ -612,7 +505,7 @@ function processJob(job: typeof botJobs.$inferSelect) {
                   .set({
                     status: job.attempts + 1 >= job.maxAttempts ? "failed" : "pending",
                     runAt: new Date(Date.now() + 30_000),
-                    lastError: err instanceof Error ? err.message : String(err),
+                    lastError: errorMsg,
                     updatedAt: new Date()
                   })
                   .where(eq(botJobs.id, job.id)),
@@ -620,7 +513,7 @@ function processJob(job: typeof botJobs.$inferSelect) {
             )
           )
         )
-      )
+      })
     )
   }).pipe(Effect.withSpan(`worker.job.${job.type}`))
 }
@@ -638,23 +531,88 @@ const pollOnce = Effect.gen(function* () {
         .limit(10),
     "pollBotJobs"
   )
-
   if (dueJobs.length === 0) return
-
-  yield* Effect.forEach(dueJobs, processJob, {
-    concurrency: config.jobConcurrency,
-    discard: true
-  })
+  yield* Effect.forEach(dueJobs, processJob, { concurrency: config.jobConcurrency, discard: true })
 }).pipe(Effect.withSpan("worker.pollOnce"))
+
+export function runStaleProcessingReaper(nowMs: number = Date.now()) {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const cutoffDate = new Date(nowMs - STALE_PROCESSING_TIMEOUT_MS)
+    const [staleBotRows, staleRoleLogRows] = yield* Effect.all(
+      [
+        dbService.query(
+          (db) =>
+            db
+              .select({ id: botJobs.id, status: botJobs.status, attempts: botJobs.attempts, maxAttempts: botJobs.maxAttempts, updatedAt: botJobs.updatedAt })
+              .from(botJobs)
+              .where(and(eq(botJobs.status, "processing"), lt(botJobs.updatedAt, cutoffDate))),
+          "findStaleBotJobs"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({ id: roleSyncLogs.id, status: roleSyncLogs.status, attempts: roleSyncLogs.attempts, createdAt: roleSyncLogs.createdAt })
+              .from(roleSyncLogs)
+              .where(and(sql`${roleSyncLogs.status} = 'processing'`, isNull(roleSyncLogs.completedAt), lt(roleSyncLogs.createdAt, cutoffDate))),
+          "findStaleRoleSyncLogs"
+        )
+      ],
+      { concurrency: "unbounded" }
+    )
+
+    const candidates: StaleProcessingCandidate[] = [
+      ...staleBotRows.map((row) => ({ id: row.id, source: "bot_jobs" as const, status: row.status, attempts: row.attempts, maxAttempts: row.maxAttempts, updatedAt: row.updatedAt })),
+      ...staleRoleLogRows.map((row) => ({ id: row.id, source: "role_sync_logs" as const, status: row.status, attempts: row.attempts, maxAttempts: DEFAULT_ROLE_SYNC_MAX_ATTEMPTS, updatedAt: row.createdAt }))
+    ]
+    const plan = reapStaleProcessingJobs(candidates, nowMs, STALE_PROCESSING_TIMEOUT_MS)
+    if (plan.updates.length === 0) return plan
+
+    const nowDate = new Date(nowMs)
+    yield* Effect.forEach(
+      plan.updates,
+      (item) =>
+        item.source === "bot_jobs"
+          ? dbService.query(
+              (db) =>
+                db
+                  .update(botJobs)
+                  .set({ status: item.nextStatus, attempts: item.nextAttempts, runAt: nowDate, lastError: item.reason, updatedAt: nowDate })
+                  .where(and(eq(botJobs.id, item.id), eq(botJobs.status, "processing"))),
+              "reapStaleBotJob"
+            )
+          : dbService.query(
+              (db) =>
+                db
+                  .update(roleSyncLogs)
+                  .set({ status: item.nextStatus, attempts: item.nextAttempts, errorDetail: item.reason, completedAt: item.nextStatus === "failed" ? nowDate : null })
+                  .where(and(eq(roleSyncLogs.id, item.id), sql`${roleSyncLogs.status} = 'processing'`)),
+              "reapStaleRoleSyncLog"
+            ),
+      { concurrency: 4, discard: true }
+    )
+    yield* Effect.logWarning("Reaped stale processing jobs", { requeuedCount: plan.requeuedCount, failedCount: plan.failedCount })
+    return plan
+  }).pipe(Effect.withSpan("worker.reapStaleProcessingJobs"))
+}
 
 export const botWorkerProgram = Effect.gen(function* () {
   const config = yield* BotConfigService
   yield* Effect.logInfo("Bot worker loop active", {
     pollIntervalSeconds: config.pollIntervalSeconds,
-    jobConcurrency: config.jobConcurrency
+    jobConcurrency: config.jobConcurrency,
+    reapIntervalSeconds: REAP_STALE_INTERVAL_SECONDS
   })
-  yield* pollOnce.pipe(
+  const reapSafe = Effect.suspend(() => runStaleProcessingReaper(Date.now())).pipe(
+    Effect.catchAll((err) => Effect.logError("Bot stale job reaper error", { message: err.message }))
+  )
+  yield* reapSafe
+  const pollLoop = pollOnce.pipe(
     Effect.catchAll((err) => Effect.logError("Bot worker poll error", { message: err.message })),
     Effect.repeat(Schedule.spaced(Duration.seconds(config.pollIntervalSeconds)))
   )
+  const reapLoop = Effect.sleep(Duration.seconds(REAP_STALE_INTERVAL_SECONDS)).pipe(
+    Effect.zipRight(reapSafe.pipe(Effect.repeat(Schedule.spaced(Duration.seconds(REAP_STALE_INTERVAL_SECONDS)))))
+  )
+  yield* Effect.all([pollLoop, reapLoop], { concurrency: "unbounded" })
 })
