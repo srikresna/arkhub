@@ -1,9 +1,11 @@
 import type { AssetImpactItem, WatchSeriesBundleEntry } from "@/lib/api"
 import type { PageId } from "@/lib/navigation"
 import {
-  TRANSMISSION_CORE_ASSETS,
-  TRANSMISSION_DEFAULT_ASSET_META,
-  TRANSMISSION_FACTOR_TO_PIPE,
+  buildAllAssetRows,
+  buildClusterMembers,
+  mapShapleyFactorToPipe
+} from "./transmissionAssetRows"
+import {
   TRANSMISSION_FILTER_TO_PIPE,
   TRANSMISSION_PIPE_CHANNELS,
   TRANSMISSION_PIPE_IDS,
@@ -11,7 +13,6 @@ import {
   type TransmissionChannelFilter,
   type TransmissionCompactAssetId,
   type TransmissionCompactAssetNode,
-  type TransmissionCoreAssetRow,
   type TransmissionDagInput,
   type TransmissionDagModel,
   type TransmissionEdge,
@@ -21,6 +22,7 @@ import {
   type TransmissionImpulseId,
   type TransmissionImpulseNode,
   type TransmissionInspectorCopy,
+  type TransmissionInspectorMemberAsset,
   type TransmissionPipeId,
   type TransmissionPipeNode,
   type TransmissionPolarity,
@@ -30,6 +32,8 @@ import {
   type TransmissionWeightSource,
   type VisibleGraphState
 } from "./transmissionTypes"
+
+export { mapShapleyFactorToPipe }
 
 type Rec = Record<string, unknown>
 
@@ -52,8 +56,9 @@ const pm = (labelId: string, labelEn: string, value: string): TransmissionProMet
 const makeInspector = (
   id: string, kind: TransmissionInspectorCopy["kind"], titleId: string, titleEn: string,
   beginnerId: string, beginnerEn: string, proMetrics: readonly TransmissionProMetric[],
-  jumpPageId?: PageId | null, jumpSymbol?: string | null, seriesId?: string | null
-): TransmissionInspectorCopy => ({ id, kind, titleId, titleEn, beginnerId, beginnerEn, proMetrics, jumpPageId, jumpSymbol, seriesId })
+  jumpPageId?: PageId | null, jumpSymbol?: string | null, seriesId?: string | null,
+  memberAssets?: readonly TransmissionInspectorMemberAsset[]
+): TransmissionInspectorCopy => ({ id, kind, titleId, titleEn, beginnerId, beginnerEn, proMetrics, memberAssets, jumpPageId, jumpSymbol, seriesId })
 
 function readSeriesStats(bundles: Readonly<Record<string, WatchSeriesBundleEntry>> | null, ids: readonly string[]) {
   if (!bundles) return { seriesId: null as string | null, latest: null as number | null, delta20d: null as number | null, sparkline20d: [] as number[] }
@@ -76,10 +81,6 @@ const polarityFromDelta = (delta: number | null, eps: number, risingIsTightening
 
 const computeStrokeWidth = (weightPct: number | null, isDominant: boolean): number =>
   weightPct === null || !Number.isFinite(weightPct) ? (isDominant ? 2.0 : 1.2) : roundTo(clamp(1.1 + (clamp(weightPct, 0, 100) / 100) * 3.3, 1.1, 4.4), 2)
-
-export function mapShapleyFactorToPipe(factorId: string): TransmissionPipeId | null {
-  return TRANSMISSION_FACTOR_TO_PIPE[factorId.trim().toLowerCase()] ?? null
-}
 
 function extractGfevd(correlations: Rec | null, hubs: readonly string[]) {
   const sp = asRec(correlations?.spillover)
@@ -150,106 +151,6 @@ function computeNetLiqSeries(macro: TransmissionDagInput["macro"], bundles: Read
   return { latest: null as number | null, delta: null as number | null, spark: [] as number[] }
 }
 
-function buildCoreAssetRows(
-  assetsBySymbol: ReadonlyMap<string, AssetImpactItem>, workbench: TransmissionDagInput["workbench"],
-  correlations: Rec | null, sheetMap: ReturnType<typeof buildSheetMap>,
-  stockBondBreak: boolean, goldParadoxActive: boolean
-): readonly TransmissionCoreAssetRow[] {
-  const rollingAssets = asRec(workbench?.rollingShapley?.assets), ridge = asRec(correlations?.multivariateMacroBetas)
-  const ridgeAssets = Array.isArray(ridge?.assets) ? (ridge.assets as unknown[]).map((x) => String(x).toUpperCase()) : []
-  const ridgeFactors = Array.isArray(ridge?.factors) ? (ridge.factors as unknown[]).map(String) : []
-  const ridgeMatrix = Array.isArray(ridge?.matrix) ? (ridge.matrix as readonly (readonly unknown[])[]) : []
-  const ridgeR2 = asRec(ridge?.r2ByAsset), uni = asRec(correlations?.macroBetas)
-  const uniAssets = Array.isArray(correlations?.assets) ? (correlations.assets as unknown[]).map((x) => String(x).toUpperCase()) : ridgeAssets
-  const uniFactors = Array.isArray(uni?.factors) ? (uni.factors as unknown[]).map(String) : []
-  const uniCells = Array.isArray(uni?.cells) ? (uni.cells as readonly (readonly unknown[])[]) : []
-  const flipSet = new Set<string>()
-  const breaks = asRec(correlations?.correlations)?.regimeBreaks
-  if (Array.isArray(breaks)) {
-    for (const br of breaks) {
-      const r = asRec(br)
-      if (r?.signFlip === true) {
-        const a = asStr(r.assetA)?.toUpperCase(), b = asStr(r.assetB)?.toUpperCase()
-        if (a) flipSet.add(a); if (b) flipSet.add(b)
-      }
-    }
-  }
-  const spNet = asRec(asRec(correlations?.spillover)?.net)
-
-  return TRANSMISSION_CORE_ASSETS.map((symbol) => {
-    const asset = assetsBySymbol.get(symbol) ?? null, [defName, defGroup] = TRANSMISSION_DEFAULT_ASSET_META[symbol] ?? [symbol, "FX" as const]
-    const sheet = sheetMap.get(symbol)
-    const pipeShares: Record<TransmissionPipeId, number> = { l2_rates: 0, l2_liquidity: 0, l2_credit: 0, l2_fx: 0 }
-    const bNum: Record<TransmissionPipeId, number> = { l2_rates: 0, l2_liquidity: 0, l2_credit: 0, l2_fx: 0 }
-    const bDen: Record<TransmissionPipeId, number> = { l2_rates: 0, l2_liquidity: 0, l2_credit: 0, l2_fx: 0 }
-    let macroR2Pct = asNum(asset?.active_drivers_now?.total_r2_pct), hasShapley = false
-    const liveFactors = asset?.active_drivers_now?.factors ?? []
-
-    if (liveFactors.length > 0) {
-      hasShapley = true
-      for (const f of liveFactors) {
-        const pipe = mapShapleyFactorToPipe(f.id), sh = asNum(f.share_pct), b = asNum(f.ewma_beta)
-        if (!pipe || sh === null) continue
-        pipeShares[pipe] = roundTo(pipeShares[pipe] + sh, 1)
-        if (b !== null) { const w = Math.max(0.1, sh); bNum[pipe] += b * w; bDen[pipe] += w }
-      }
-    } else {
-      const latest = asRec(asRec(rollingAssets?.[symbol])?.latest), shapMap = asRec(latest?.shapleyR2), ewmaMap = asRec(latest?.ewmaBeta)
-      const r2 = asNum(latest?.totalR2)
-      if (macroR2Pct === null && r2 !== null) macroR2Pct = roundTo(r2 * 100, 1)
-      if (shapMap) {
-        const vals = Object.entries(shapMap).map(([k, v]) => [k, asNum(v)] as const).filter((x): x is readonly [string, number] => x[1] !== null && x[1] > 0)
-        const tot = vals.reduce((acc, [, v]) => acc + v, 0)
-        if (tot > 1e-9) {
-          hasShapley = true
-          for (const [k, v] of vals) {
-            const pipe = mapShapleyFactorToPipe(k)
-            if (!pipe) continue
-            const share = (v / tot) * 100
-            pipeShares[pipe] = roundTo(pipeShares[pipe] + share, 1)
-            const b = asNum(ewmaMap?.[k])
-            if (b !== null) { bNum[pipe] += b * share; bDen[pipe] += share }
-          }
-        }
-      }
-    }
-
-    const ridgeBetas: Record<string, number | null> = {}, rIdx = ridgeAssets.indexOf(symbol)
-    if (rIdx >= 0 && Array.isArray(ridgeMatrix[rIdx])) {
-      for (let j = 0; j < ridgeFactors.length; j += 1) ridgeBetas[ridgeFactors[j]!] = asNum(ridgeMatrix[rIdx]![j])
-    }
-    if (macroR2Pct === null) { const rr2 = asNum(ridgeR2?.[symbol]); if (rr2 !== null) macroR2Pct = roundTo(rr2 * 100, 1) }
-    const pipeBetas: Record<TransmissionPipeId, number | null> = {
-      l2_rates: bDen.l2_rates > 0 ? roundTo(bNum.l2_rates / bDen.l2_rates, 3) : ridgeBetas["DFII10"] ?? ridgeBetas["DGS2"] ?? null,
-      l2_liquidity: bDen.l2_liquidity > 0 ? roundTo(bNum.l2_liquidity / bDen.l2_liquidity, 3) : ridgeBetas["NET_LIQ"] ?? null,
-      l2_credit: bDen.l2_credit > 0 ? roundTo(bNum.l2_credit / bDen.l2_credit, 3) : ridgeBetas["HY_OAS"] ?? ridgeBetas["VIX"] ?? null,
-      l2_fx: bDen.l2_fx > 0 ? roundTo(bNum.l2_fx / bDen.l2_fx, 3) : ridgeBetas["DXY"] ?? null
-    }
-
-    const uIdx = uniAssets.indexOf(symbol)
-    if (!hasShapley && uIdx >= 0 && Array.isArray(uniCells[uIdx])) {
-      const r2P: Record<TransmissionPipeId, number> = { l2_rates: 0, l2_liquidity: 0, l2_credit: 0, l2_fx: 0 }
-      let sumR2 = 0
-      for (let j = 0; j < uniFactors.length; j += 1) {
-        const pipe = mapShapleyFactorToPipe(uniFactors[j]!), cR2 = asNum(asRec(uniCells[uIdx]![j])?.r2)
-        if (pipe && cR2 !== null && cR2 > 0) { r2P[pipe] += cR2; sumR2 += cR2 }
-      }
-      if (sumR2 > 1e-6) for (const p of TRANSMISSION_PIPE_IDS) pipeShares[p] = roundTo((r2P[p] / sumR2) * 100, 1)
-    }
-
-    let topPipeId: TransmissionPipeId | null = null, bestShare = 0
-    for (const p of TRANSMISSION_PIPE_IDS) if (pipeShares[p] > bestShare) { bestShare = pipeShares[p]; topPipeId = p }
-    const sparkline30d = (asset?.price_eod?.sparkline_30d ?? []).map((pt) => asNum(pt?.[1])).filter((n): n is number => n !== null)
-    const vetoActive = Boolean(sheet?.vetoActive || sheet?.bucket === "FLAT_VETOED" || (sheet?.maxRiskScalar !== null && sheet?.maxRiskScalar !== undefined && sheet.maxRiskScalar <= 0) || asset?.crypto_risk_context?.veto_active || asRec(asset?.fx_risk_context)?.carry_veto_active)
-    const beta60Vs252Flip = flipSet.has(symbol) || (stockBondBreak && (symbol === "ES1" || symbol === "NQ1" || symbol === "YM1")) || (goldParadoxActive && symbol === "XAUUSD")
-    return {
-      symbol, name: asset?.name ?? defName, group: asset?.group ?? defGroup, score: asNum(asset?.score), verdict: asset?.verdict ?? "UNKNOWN",
-      actionBucket: sheet?.bucket ?? null, maxRiskScalar: sheet?.maxRiskScalar ?? null, macroR2Pct, topPipeId, pipeShares, pipeBetas, ridgeBetas,
-      beta60Vs252Flip, gfevdNet: asNum(spNet?.[symbol]), chg20dPct: asNum(asset?.price_eod?.chg_20d_pct), sparkline30d, vetoActive
-    }
-  })
-}
-
 export function buildMacroTransmissionDag(input: TransmissionDagInput): TransmissionDagModel {
   const macro = input.macro ?? null, bundles = input.seriesBundles ?? macro?.seriesBundles ?? null
   const regime = asRec(macro?.regime), deep = asRec(macro?.deepBundles), correlations = asRec(input.correlations)
@@ -317,10 +218,11 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
   const gexAmplifier = es1NegGamma || turbRec?.regimeShiftAlert === true || arRec?.fragilityAlert === true
   const gexGateStatus: TransmissionGateStatus = gexAmplifier ? "BREAK" : gex.negGammaCount >= 2 || (turbPct !== null && turbPct >= 75) ? "WATCH" : "NORMAL"
 
-  const fullCoreAssets = buildCoreAssetRows(assetsBySymbol, input.workbench, correlations, buildSheetMap(input.decisionSheet), stockBondBreak, goldParadoxBreak)
+  const fullCoreAssets = buildAllAssetRows(assetsBySymbol, input.workbench, correlations, buildSheetMap(input.decisionSheet), stockBondBreak, goldParadoxBreak)
   const coreBySym = new Map(fullCoreAssets.map((r) => [r.symbol, r]))
+  const clusterRowsMap = buildClusterMembers(fullCoreAssets)
   const avgPipeShare = (pid: TransmissionPipeId): number | null => {
-    const vals = fullCoreAssets.map((a) => a.pipeShares[pid]).filter((v) => v > 0)
+    const vals = fullCoreAssets.filter((a) => a.isCore).map((a) => a.pipeShares[pid]).filter((v) => v > 0)
     return vals.length > 0 ? roundTo(vals.reduce((s, v) => s + v, 0) / vals.length, 1) : null
   }
 
@@ -441,23 +343,31 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
     }, fb)
   const g8Lead = pickLead(["EURUSD", "USDJPY", "GBPUSD", "AUDUSD"], "EURUSD"), commLead = pickLead(["CL1", "HG1"], "CL1")
 
-  const clusterDefs: readonly (readonly [TransmissionCompactAssetId, string, string, string, string, readonly string[]])[] = [
-    ["l4_xau", "XAUUSD", "XAUUSD · Emas", "XAUUSD · Gold", "XAGUSD", ["XAUUSD", "XAGUSD"]],
-    ["l4_eq", "ES1", "ES1 · Saham AS", "ES1 · US Equities", "NQ1", ["ES1", "NQ1", "YM1"]],
-    ["l4_btc", "BTCUSD", "BTCUSD · Kripto", "BTCUSD · Crypto", "ETHUSD", ["BTCUSD", "ETHUSD"]],
-    ["l4_g8fx", g8Lead, `G8 FX · ${g8Lead}`, `G8 FX · ${g8Lead}`, g8Lead === "EURUSD" ? "USDJPY" : "EURUSD", ["EURUSD", "USDJPY", "GBPUSD", "AUDUSD"]],
-    ["l4_comm", commLead, "CL1 / HG1 · Komoditas", "CL1 / HG1 · Commodities", commLead === "CL1" ? "HG1" : "CL1", ["CL1", "HG1", "BZ1"]]
+  const clusterDefs: readonly (readonly [TransmissionCompactAssetId, string, string, string, string])[] = [
+    ["l4_xau", "XAUUSD", "XAUUSD · Logam Mulia", "XAUUSD · Precious Metals", "XAGUSD"],
+    ["l4_eq", "ES1", "ES1 · Saham AS", "ES1 · US Equities", "NQ1"],
+    ["l4_btc", "BTCUSD", "BTCUSD · Kripto", "BTCUSD · Crypto", "ETHUSD"],
+    ["l4_g8fx", g8Lead, `G8 FX · ${g8Lead}`, `G8 FX · ${g8Lead}`, g8Lead === "EURUSD" ? "USDJPY" : "EURUSD"],
+    ["l4_comm", commLead, "CL1 / HG1 · Komoditas", "CL1 / HG1 · Commodities", commLead === "CL1" ? "HG1" : "CL1"]
   ]
 
-  const compactAssets: TransmissionCompactAssetNode[] = clusterDefs.map(([id, lead, labelId, labelEn, subTag, members]) => {
+  const compactAssets: TransmissionCompactAssetNode[] = clusterDefs.map(([id, lead, labelId, labelEn, subTag]) => {
     const row = coreBySym.get(lead), topPipeId = row?.topPipeId ?? null
     const topShare = topPipeId && row && row.pipeShares[topPipeId] > 0 ? row.pipeShares[topPipeId] : null
+    const cRows = clusterRowsMap[id] ?? []
+    const members = cRows.length > 0 ? cRows.map((r) => r.symbol) : [lead]
+    const memberAssets: TransmissionInspectorMemberAsset[] = cRows.map((r) => ({
+      symbol: r.symbol,
+      verdict: r.verdict,
+      score: r.score,
+      isDisplayOnly: r.isDisplayOnly
+    }))
     return {
       id, layer: 4, leadSymbol: lead, labelId, labelEn, subTag, members, score: row?.score ?? null, verdict: row?.verdict ?? "UNKNOWN",
       actionBucket: row?.actionBucket ?? null, macroR2Pct: row?.macroR2Pct ?? null, topPipeId, topPipeSharePct: topShare,
       pipeShares: row?.pipeShares ?? { l2_rates: 0, l2_liquidity: 0, l2_credit: 0, l2_fx: 0 }, chg20dPct: row?.chg20dPct ?? null,
       vetoActive: row?.vetoActive ?? false, sparkline30d: row?.sparkline30d ?? [], jumpSymbol: lead,
-      inspector: makeInspector(id, "asset", `L4 · Target ${labelId}`, `L4 · Target ${labelEn}`, `Skor makro ${lead} berada di ${row?.verdict ?? "UNKNOWN"} (${fmtSigned(row?.score ?? null, 0)}) dipimpin pipa ${topPipeId ?? "makro"}.`, `${lead} macro regime reads ${row?.verdict ?? "UNKNOWN"} (${fmtSigned(row?.score ?? null, 0)}), led by ${topPipeId ?? "macro"}.`, [pm("Skor 20H", "20D Score", fmtSigned(row?.score ?? null, 0)), pm("Macro R²", "Macro R²", fmtNum(row?.macroR2Pct ?? null, 1, "%")), pm("Bucket", "Bucket", row?.actionBucket ?? "—"), pm("Risk Scalar", "Risk Scalar", row?.maxRiskScalar !== null && row?.maxRiskScalar !== undefined ? `${row.maxRiskScalar.toFixed(2)}×` : "—")], "asset_deepdive", lead)
+      inspector: makeInspector(id, "asset", `L4 · Klaster ${labelId} (${members.length} Aset)`, `L4 · Cluster ${labelEn} (${members.length} Assets)`, `Klaster ini mencakup ${members.length} aset; pemimpin ${lead} berada di ${row?.verdict ?? "UNKNOWN"} (${fmtSigned(row?.score ?? null, 0)}) dipimpin pipa ${topPipeId ?? "makro"}. Klik simbol di bawah untuk Deep Dive langsung.`, `Covers ${members.length} assets; lead ${lead} reads ${row?.verdict ?? "UNKNOWN"} (${fmtSigned(row?.score ?? null, 0)}), led by ${topPipeId ?? "macro"}. Click any symbol below for direct Deep Dive.`, [pm("Skor 20H", "20D Score", fmtSigned(row?.score ?? null, 0)), pm("Macro R²", "Macro R²", fmtNum(row?.macroR2Pct ?? null, 1, "%")), pm("Bucket", "Bucket", row?.actionBucket ?? "—"), pm("Anggota", "Members", `${members.length} aset`)], "asset_deepdive", lead, null, memberAssets)
     }
   })
 

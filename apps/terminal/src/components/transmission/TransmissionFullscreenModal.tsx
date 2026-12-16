@@ -1,4 +1,5 @@
-import { ArrowRight, Table, X } from "@phosphor-icons/react"
+import { useMemo, useState } from "react"
+import { ArrowRight, MagnifyingGlass, Table, X } from "@phosphor-icons/react"
 import type { WatchUiMode } from "@phark/shared"
 import type { PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -58,6 +59,40 @@ const FILTER_LABELS: Readonly<
   regime_breaks: { id: "Regime Breaks", en: "Regime Breaks" }
 }
 
+type AssetMatrixGroupFilter =
+  | "ALL"
+  | "CORE"
+  | "METALS"
+  | "ENERGY"
+  | "INDICES"
+  | "FX"
+  | "FX_CROSS"
+  | "CRYPTO"
+
+const MATRIX_FILTER_ORDER: readonly AssetMatrixGroupFilter[] = [
+  "ALL",
+  "CORE",
+  "METALS",
+  "ENERGY",
+  "INDICES",
+  "FX",
+  "FX_CROSS",
+  "CRYPTO"
+]
+
+const MATRIX_FILTER_LABELS: Readonly<
+  Record<AssetMatrixGroupFilter, { readonly id: string; readonly en: string }>
+> = {
+  ALL: { id: "Semua", en: "All" },
+  CORE: { id: "Inti PIT", en: "Core PIT" },
+  METALS: { id: "Logam", en: "Metals" },
+  ENERGY: { id: "Energi", en: "Energy" },
+  INDICES: { id: "Indeks", en: "Indices" },
+  FX: { id: "FX Mayor", en: "FX Majors" },
+  FX_CROSS: { id: "FX Cross", en: "FX Cross" },
+  CRYPTO: { id: "Kripto", en: "Crypto" }
+}
+
 const PIPE_SHORT: Readonly<Record<TransmissionPipeId, string>> = {
   l2_rates: "TIPS",
   l2_liquidity: "LIQ",
@@ -108,8 +143,38 @@ export function TransmissionFullscreenBody({
   onOpenAssetDeepDive,
   onOpenSeriesProvenance
 }: TransmissionFullscreenBodyProps) {
+  const [groupFilter, setGroupFilter] = useState<AssetMatrixGroupFilter>("ALL")
+  const [searchQuery, setSearchQuery] = useState("")
   const activeInspector = selectedId ? (dag.inspectorById[selectedId] ?? null) : null
   const breakCount = dag.synthesis.regimeBreaks.activeCount
+
+  const groupCounts = useMemo(() => {
+    const counts: Record<AssetMatrixGroupFilter, number> = {
+      ALL: dag.fullCoreAssets.length,
+      CORE: 0,
+      METALS: 0,
+      ENERGY: 0,
+      INDICES: 0,
+      FX: 0,
+      FX_CROSS: 0,
+      CRYPTO: 0
+    }
+    for (const row of dag.fullCoreAssets) {
+      if (row.isCore) counts.CORE += 1
+      if (row.group in counts) counts[row.group as AssetMatrixGroupFilter] += 1
+    }
+    return counts
+  }, [dag.fullCoreAssets])
+
+  const filteredAssets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return dag.fullCoreAssets.filter((row) => {
+      if (groupFilter === "CORE" && !row.isCore) return false
+      if (groupFilter !== "ALL" && groupFilter !== "CORE" && row.group !== groupFilter) return false
+      if (q && !row.symbol.toLowerCase().includes(q) && !row.name.toLowerCase().includes(q)) return false
+      return true
+    })
+  }, [dag.fullCoreAssets, groupFilter, searchQuery])
 
   return (
     <div className="min-w-0 space-y-4">
@@ -182,19 +247,51 @@ export function TransmissionFullscreenBody({
         onOpenSeriesProvenance={onOpenSeriesProvenance}
       />
 
-      <div className="space-y-2 rounded-[6px] border border-border bg-secondary/15 p-3">
+      <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/15 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Table size={14} className="text-[var(--accent-phi)]" />
             <h4 className="font-mono-num text-[11px] font-semibold tracking-wider text-foreground uppercase">
               {isId
-                ? `Matriks Transmisi ${dag.fullCoreAssets.length} Aset Inti (Shapley R² · Action Sheet · GFEVD)`
-                : `${dag.fullCoreAssets.length} Core Assets Transmission Matrix (Shapley R² · Action Sheet · GFEVD)`}
+                ? `Matriks Transmisi Semua Aset — ${dag.fullCoreAssets.length} Aset (Shapley R² · Action Sheet · GFEVD)`
+                : `All Assets Transmission Matrix — ${dag.fullCoreAssets.length} Assets (Shapley R² · Action Sheet · GFEVD)`}
             </h4>
           </div>
-          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            {isId ? "Klik aset untuk membuka Deep Dive" : "Click any asset to open Deep Dive"}
-          </span>
+          <div className="relative w-full sm:w-56">
+            <MagnifyingGlass
+              size={13}
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--ink-muted)]"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isId ? "Cari simbol / nama aset..." : "Search symbol / asset..."}
+              aria-label={isId ? "Cari aset" : "Search assets"}
+              className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-card pr-2.5 pl-7 text-[11px] text-foreground placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-phi)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {MATRIX_FILTER_ORDER.filter((key) => key === "ALL" || groupCounts[key] > 0).map((key) => {
+            const active = groupFilter === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setGroupFilter(key)}
+                className={cn(
+                  "font-mono-num min-h-[28px] cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] transition-colors",
+                  active
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-card/70 text-[var(--ink-secondary)] hover:text-foreground"
+                )}
+              >
+                {isId ? MATRIX_FILTER_LABELS[key].id : MATRIX_FILTER_LABELS[key].en} ({groupCounts[key]})
+              </button>
+            )
+          })}
         </div>
 
         <div className="max-w-full overflow-x-auto rounded-[5px] border border-border bg-card">
@@ -213,7 +310,7 @@ export function TransmissionFullscreenBody({
               </tr>
             </thead>
             <tbody>
-              {dag.fullCoreAssets.map((row) => {
+              {filteredAssets.map((row) => {
                 const topShare = row.topPipeId ? row.pipeShares[row.topPipeId] : 0
                 const topBeta = row.topPipeId ? row.pipeBetas[row.topPipeId] : null
                 const gfevdTag =
@@ -226,7 +323,18 @@ export function TransmissionFullscreenBody({
                     className="border-b border-border/60 transition-colors last:border-b-0 hover:bg-secondary/35"
                   >
                     <td className="px-2.5 py-2">
-                      <div className="font-mono-num font-semibold text-foreground">{row.symbol}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono-num font-semibold text-foreground">{row.symbol}</span>
+                        {row.isCore ? (
+                          <Badge variant="outline" className="px-1 py-0 text-[8.5px]">
+                            PIT
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="px-1 py-0 text-[8.5px]">
+                            {row.group === "FX_CROSS" ? "FX Cross" : "Display"}
+                          </Badge>
+                        )}
+                      </div>
                       <div className="text-[10px] text-[var(--ink-muted)]">{row.name}</div>
                     </td>
                     <td className="px-2.5 py-2">
@@ -326,13 +434,13 @@ export function TransmissionFullscreenModal({
           </div>
           <DialogTitle className="mt-1">
             {rest.isId
-              ? "Peta Transmisi Makro Live v2 — Tampilan Penuh & 14 Aset Inti"
-              : "Live Macro Transmission Map v2 — Fullscreen & 14 Core Assets"}
+              ? `Peta Transmisi Makro Live v2 — Tampilan Penuh & Semua ${rest.dag.fullCoreAssets.length} Aset`
+              : `Live Macro Transmission Map v2 — Fullscreen & All ${rest.dag.fullCoreAssets.length} Assets`}
           </DialogTitle>
           <DialogDescription>
             {rest.isId
-              ? "Eksplorasi penuh 4 lapis transmisi makro empiris beserta matriks 14 aset inti, Action Sheet, dan Regime Break."
-              : "Full 4-layer empirical macro transmission network paired with all 14 core assets, Action Sheet buckets, and Regime Breaks."}
+              ? `Eksplorasi penuh 4 lapis transmisi makro empiris beserta matriks lengkap seluruh ${rest.dag.fullCoreAssets.length} aset, Action Sheet, dan Regime Break.`
+              : `Full 4-layer empirical macro transmission network paired with all ${rest.dag.fullCoreAssets.length} live assets, Action Sheet buckets, and Regime Breaks.`}
           </DialogDescription>
         </DialogHeader>
 

@@ -468,6 +468,9 @@ export function TransmissionDagSvg({
                 <text x={box.x + 12} y={box.y + 40} fontSize="9.8" fontWeight="600" fill={vis.text} fontFamily="var(--font-mono)">
                   {`${asset.verdict} ${scoreStr}`}
                 </text>
+                <text x={box.x + box.w - 10} y={box.y + 40} textAnchor="end" fontSize="8.2" fontWeight="600" fill="var(--ink-muted)" fontFamily="var(--font-mono)">
+                  {isId ? `${asset.members.length} aset` : `${asset.members.length} assets`}
+                </text>
                 <text x={box.x + 12} y={box.y + 56} fontSize="8.8" fill="var(--ink-secondary)" fontFamily="var(--font-mono)">
                   {clipText(`${r2Str}${pipeStr ? ` · ${pipeStr}` : ""}`, 32)}
                 </text>

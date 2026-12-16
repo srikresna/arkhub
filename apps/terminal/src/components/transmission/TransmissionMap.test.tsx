@@ -384,6 +384,64 @@ describe("TransmissionFullscreenBody", () => {
     expect(html).not.toContain("Infinity")
   })
 
+  test("renders ALL live assets beyond 14 core (incl. FX Cross, extended metals/indices) with group filters and dynamic count", () => {
+    const input = makeRichInput({ activeBreaks: true })
+    const extendedAssets = [
+      ...(input.assets ?? []),
+      {
+        symbol: "XPTUSD",
+        name: "Platinum",
+        group: "METALS" as const,
+        score: 21,
+        verdict: "TAILWIND" as const,
+        tailwind_count: 3,
+        headwind_count: 1,
+        verdict_id: "Tailwind",
+        verdict_en: "Tailwind",
+        drivers: []
+      },
+      {
+        symbol: "EURJPY",
+        name: "Euro / Japanese Yen",
+        group: "FX_CROSS" as const,
+        score: -28,
+        verdict: "HEADWIND" as const,
+        tailwind_count: 1,
+        headwind_count: 4,
+        verdict_id: "Headwind",
+        verdict_en: "Headwind",
+        drivers: []
+      }
+    ]
+    const dag = buildMacroTransmissionDag({ ...input, assets: extendedAssets })
+    const visible = computeVisibleGraphState(dag, "all_active", null)
+
+    const html = renderToStaticMarkup(
+      <TransmissionFullscreenBody
+        dag={dag}
+        visible={visible}
+        isId
+        uiMode="quant"
+        filter="all_active"
+        focusedNodeId={null}
+        selectedId="l4_g8fx"
+        onFilterChange={() => {}}
+        onHoverNode={() => {}}
+        onSelectNode={() => {}}
+        onSelectEdge={() => {}}
+        onResetFocus={() => {}}
+        onNavigatePage={() => {}}
+        onOpenAssetDeepDive={() => {}}
+      />
+    )
+
+    expect(html).toContain("XPTUSD")
+    expect(html).toContain("EURJPY")
+    expect(html).toContain("16 Aset")
+    expect(html).toContain("FX Cross")
+    expect(html).toContain("Inti PIT")
+  })
+
   test("TransmissionFullscreenModal closes modal before opening ProvenanceDrawer and preserves tablet margin", () => {
     const src = readFileSync(resolve(import.meta.dir, "TransmissionFullscreenModal.tsx"), "utf8")
     const modalSrc = src.slice(src.indexOf("export function TransmissionFullscreenModal"))

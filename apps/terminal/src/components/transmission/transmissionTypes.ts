@@ -163,6 +163,13 @@ export interface TransmissionProMetric {
   readonly value: string
 }
 
+export interface TransmissionInspectorMemberAsset {
+  readonly symbol: string
+  readonly verdict: "TAILWIND" | "MIXED" | "HEADWIND" | "UNKNOWN"
+  readonly score: number | null
+  readonly isDisplayOnly: boolean
+}
+
 export interface TransmissionInspectorCopy {
   readonly id: string
   readonly kind: "impulse" | "pipe" | "gate" | "asset" | "edge"
@@ -171,6 +178,7 @@ export interface TransmissionInspectorCopy {
   readonly beginnerId: string
   readonly beginnerEn: string
   readonly proMetrics: readonly TransmissionProMetric[]
+  readonly memberAssets?: readonly TransmissionInspectorMemberAsset[]
   readonly jumpPageId?: PageId | null
   readonly jumpSymbol?: string | null
   readonly seriesId?: string | null
@@ -265,6 +273,8 @@ export interface TransmissionCoreAssetRow {
   readonly symbol: string
   readonly name: string
   readonly group: AssetImpactItem["group"] | "UNKNOWN"
+  readonly isCore: boolean
+  readonly isDisplayOnly: boolean
   readonly score: number | null
   readonly verdict: "TAILWIND" | "MIXED" | "HEADWIND" | "UNKNOWN"
   readonly actionBucket: TransmissionActionBucket | null

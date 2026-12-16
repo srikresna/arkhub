@@ -369,10 +369,97 @@ describe("transmissionDagBuilder — Empirical 4-Layer Institutional Causal DAG"
     for (const edge of dag.edges) expect(dag.inspectorById[edge.id]).toBeDefined()
   })
 
+  test("includes all extended assets beyond 14 core assets with driver-to-pipe fallback and dynamic L4 cluster membership", () => {
+    const base = buildRichFixture()
+    const extendedAssets: AssetImpactItem[] = [
+      ...(base.assets ?? []),
+      {
+        symbol: "XPTUSD",
+        name: "Platinum",
+        group: "METALS",
+        score: 22,
+        verdict: "TAILWIND",
+        tailwind_count: 3,
+        headwind_count: 1,
+        verdict_id: "Tailwind",
+        verdict_en: "Tailwind",
+        drivers: [
+          { id: "real_yield", domain: "MACRO", label: "Real Yield", reading: "2.0%", impact: 1, weight: 2.5, reason_id: "r", reason_en: "r", link_series: "FRED:DFII10" },
+          { id: "broad_usd", domain: "MACRO", label: "Broad USD", reading: "123", impact: 1, weight: 1.5, reason_id: "r", reason_en: "r", link_series: "FRED:DTWEXBGS" }
+        ]
+      },
+      {
+        symbol: "RTY1",
+        name: "Russell 2000",
+        group: "INDICES",
+        score: -18,
+        verdict: "HEADWIND",
+        tailwind_count: 1,
+        headwind_count: 3,
+        verdict_id: "Headwind",
+        verdict_en: "Headwind",
+        drivers: [
+          { id: "hy_oas", domain: "MACRO", label: "HY OAS", reading: "4.1%", impact: -1, weight: 3.0, reason_id: "r", reason_en: "r", link_series: "FRED:BAMLH0A0HYM2" }
+        ]
+      },
+      {
+        symbol: "EURJPY",
+        name: "Euro / Yen",
+        group: "FX_CROSS",
+        score: 31,
+        verdict: "TAILWIND",
+        tailwind_count: 4,
+        headwind_count: 1,
+        verdict_id: "Tailwind",
+        verdict_en: "Tailwind",
+        fx_risk_context: { carry_veto_active: false } as AssetImpactItem["fx_risk_context"],
+        drivers: [
+          { id: "fx_carry", domain: "MACRO", label: "FX Carry", reading: "+2.8%", impact: 1, weight: 2.0, reason_id: "r", reason_en: "r", link_series: "FRED:DTWEXBGS" },
+          { id: "vix_risk", domain: "FLOW", label: "VIX", reading: "18", impact: 1, weight: 1.0, reason_id: "r", reason_en: "r", link_series: "FRED:VIXCLS" }
+        ]
+      },
+      {
+        symbol: "AUDUSD",
+        name: "Aussie / USD",
+        group: "FX",
+        score: -12,
+        verdict: "MIXED",
+        tailwind_count: 2,
+        headwind_count: 2,
+        verdict_id: "Mixed",
+        verdict_en: "Mixed",
+        drivers: []
+      }
+    ]
+    const dag = buildMacroTransmissionDag({ ...base, assets: extendedAssets })
+    expect(dag.fullCoreAssets.length).toBe(18)
+    expect(dag.fullCoreAssets.filter((r) => r.isCore).length).toBe(14)
+    expect(dag.fullCoreAssets.filter((r) => !r.isCore).length).toBe(4)
+
+    const xpt = dag.fullCoreAssets.find((r) => r.symbol === "XPTUSD")!
+    expect(xpt.isCore).toBe(false)
+    expect(xpt.topPipeId).toBe("l2_rates")
+    expect(xpt.pipeShares.l2_rates).toBeGreaterThan(50)
+
+    const rty = dag.fullCoreAssets.find((r) => r.symbol === "RTY1")!
+    expect(rty.topPipeId).toBe("l2_credit")
+    expect(rty.pipeShares.l2_credit).toBe(100)
+
+    const eurjpy = dag.fullCoreAssets.find((r) => r.symbol === "EURJPY")!
+    expect(eurjpy.group).toBe("FX_CROSS")
+    expect(eurjpy.topPipeId).toBe("l2_fx")
+    expect(eurjpy.isDisplayOnly).toBe(true)
+
+    expect(dag.compactAssets.find((c) => c.id === "l4_xau")!.members).toContain("XPTUSD")
+    expect(dag.compactAssets.find((c) => c.id === "l4_eq")!.members).toContain("RTY1")
+    expect(dag.compactAssets.find((c) => c.id === "l4_g8fx")!.members).toContain("EURJPY")
+    expect(dag.compactAssets.find((c) => c.id === "l4_g8fx")!.members).toContain("AUDUSD")
+  })
+
   test("enforces <= 650 LOC and zero comments in transmission engine files", () => {
     const blockCommentRe = /\/\*[\s\S]*?\*\//
     const lineCommentRe = /(^|[^:"'\\])\/\/.*$/m
-    for (const name of ["transmissionTypes.ts", "transmissionDagBuilder.ts", "transmissionDagBuilder.test.ts"]) {
+    for (const name of ["transmissionTypes.ts", "transmissionAssetRows.ts", "transmissionDagBuilder.ts", "transmissionDagBuilder.test.ts"]) {
       const content = readFileSync(resolve(import.meta.dir, name), "utf8")
       expect(content.split("\n").length).toBeLessThanOrEqual(650)
       expect(blockCommentRe.test(content)).toBe(false)

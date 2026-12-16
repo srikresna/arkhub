@@ -116,6 +116,7 @@ describe("V-25 CommandPalette search, CrmBridgeModal scroll, CustomLab/Horizon c
       resolve(import.meta.dir, "HorizonAlignmentMatrix.tsx"),
       resolve(import.meta.dir, "MacroDominoMap.tsx"),
       resolve(import.meta.dir, "transmission/transmissionTypes.ts"),
+      resolve(import.meta.dir, "transmission/transmissionAssetRows.ts"),
       resolve(import.meta.dir, "transmission/transmissionDagBuilder.ts"),
       resolve(import.meta.dir, "transmission/TransmissionSynthesisHeader.tsx"),
       resolve(import.meta.dir, "transmission/TransmissionDagSvg.tsx"),

@@ -125,6 +125,43 @@ export function TransmissionInspectorBar({
           ))}
         </div>
       )}
+
+      {inspector.memberAssets && inspector.memberAssets.length > 0 && (
+        <div className="space-y-1.5 border-t border-border/60 pt-2">
+          <div className="font-mono-num text-[9.5px] font-semibold text-[var(--ink-muted)] uppercase">
+            {isId
+              ? `Semua Aset di Klaster Ini (${inspector.memberAssets.length}) — klik untuk Deep Dive:`
+              : `All Assets in This Cluster (${inspector.memberAssets.length}) — click for Deep Dive:`}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {inspector.memberAssets.map((member) => {
+              const toneColor =
+                member.verdict === "TAILWIND"
+                  ? "var(--semantic-profit)"
+                  : member.verdict === "HEADWIND"
+                    ? "var(--semantic-loss)"
+                    : "var(--semantic-warn)"
+              const scoreLabel =
+                member.score !== null && Number.isFinite(member.score)
+                  ? `${member.score > 0 ? "+" : ""}${member.score.toFixed(0)}`
+                  : "—"
+              return (
+                <button
+                  key={member.symbol}
+                  type="button"
+                  onClick={() => onOpenAssetDeepDive(member.symbol)}
+                  className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-border bg-card/90 px-2 py-1 text-[10px] transition-colors hover:border-[var(--accent-phi)] hover:bg-secondary/60"
+                >
+                  <span className="font-semibold text-foreground">{member.symbol}</span>
+                  <span style={{ color: toneColor }} className="font-semibold">
+                    {scoreLabel}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -157,10 +157,18 @@ export function MacroDominoMap({
             variant="outline"
             size="xs"
             onClick={() => setFullscreenOpen(true)}
-            aria-label={isId ? "Buka Peta Transmisi Penuh" : "Open Fullscreen Transmission Map"}
+            aria-label={
+              isId
+                ? `Buka Peta Transmisi Penuh (${dag.fullCoreAssets.length} Aset)`
+                : `Open Fullscreen Transmission Map (${dag.fullCoreAssets.length} Assets)`
+            }
           >
             <ArrowsOutSimple size={12} />
-            <span>{isId ? "Buka Penuh" : "Fullscreen"}</span>
+            <span>
+              {isId
+                ? `Buka Penuh (${dag.fullCoreAssets.length} Aset)`
+                : `Fullscreen (${dag.fullCoreAssets.length} Assets)`}
+            </span>
           </Button>
         </div>
       </div>
