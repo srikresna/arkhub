@@ -633,3 +633,7 @@ export function getWatchCatalog() {
       Effect.withSpan("watch.getCatalog")
     )
 }
+
+export function clearWatchCatalogCache(): void {
+  catalogCache.clear()
+}
