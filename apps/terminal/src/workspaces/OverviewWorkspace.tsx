@@ -66,12 +66,6 @@ export function OverviewWorkspace() {
     queryFn: watchApi.macro
   })
 
-  const catalogQuery = useQuery({
-    queryKey: ["watch", "catalog"],
-    queryFn: watchApi.catalog,
-    staleTime: 10 * 60_000
-  })
-
   const workbenchQuery = useQuery({
     queryKey: ["watch", "quant", "workbench"],
     queryFn: watchApi.quantWorkbench,
@@ -329,8 +323,8 @@ export function OverviewWorkspace() {
         workbenchQuery.data?.liquidityCycle?.index !== undefined)
   )
 
-  const catalogCountLabel = catalogQuery.data?.totalSeries
-    ? `${catalogQuery.data.totalSeries}`
+  const catalogCountLabel = macroQuery.data?.seriesMeta?.length
+    ? `${macroQuery.data.seriesMeta.length}`
     : "1,300+"
   const displayQuadrant = activeQuadrant ? humanizeStatusToken(activeQuadrant) : "—"
   const displayBaselineState = canonicalRegime?.regime?.state

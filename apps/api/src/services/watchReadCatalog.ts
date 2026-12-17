@@ -491,23 +491,26 @@ function loadWatchCatalogUncached() {
             (db) =>
               db.execute(sql`
                 SELECT
-                  h.series_id,
+                  m.series_id,
                   h.ts AS latest_ts,
                   h.value AS latest_value,
                   agg.obs_count,
                   agg.first_ts
-                FROM (
-                  SELECT DISTINCT ON (series_id) series_id, ts, value
+                FROM watch_series_meta m
+                CROSS JOIN LATERAL (
+                  SELECT ts, value
                   FROM watch_series_history
                   WHERE vintage_ts = 'realtime'
-                  ORDER BY series_id ASC, ts DESC
+                    AND series_id = m.series_id
+                  ORDER BY ts DESC
+                  LIMIT 1
                 ) h
                 JOIN (
                   SELECT series_id, COUNT(*)::int AS obs_count, MIN(ts) AS first_ts
                   FROM watch_series_history
                   WHERE vintage_ts = 'realtime'
                   GROUP BY series_id
-                ) agg ON agg.series_id = h.series_id
+                ) agg ON agg.series_id = m.series_id
               `),
             "catalogLatestHistory"
           ),
