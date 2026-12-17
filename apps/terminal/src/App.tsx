@@ -15,8 +15,10 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { AppSidebar } from "@/components/AppSidebar"
 import { BrandMark } from "@/components/BrandMark"
+import { PageStoryRibbon } from "@/components/PageStoryRibbon"
 import { PhiLoadingScreen } from "@/components/PhiLoadingScreen"
 import { PreviewModeBanner } from "@/components/PreviewModeBanner"
+import { ProPlaybookTour } from "@/components/ProPlaybookTour"
 import { TopCommandBar } from "@/components/TopCommandBar"
 
 export const CHUNK_RELOAD_STORAGE_KEY = "phark_watch_chunk_reload_at"
@@ -480,6 +482,7 @@ function TerminalShell() {
           )}
 
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1520px] flex-1 p-3 focus:outline-none sm:p-5">
+            <PageStoryRibbon />
             <WorkspaceErrorBoundary locale={locale} resetKey={page}>
               <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
                 <div key={mountKey} className="ark-page-enter">
@@ -622,6 +625,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
+        {bootstrapQuery.isSuccess && <ProPlaybookTour />}
       </div>
     </TooltipProvider>
   )

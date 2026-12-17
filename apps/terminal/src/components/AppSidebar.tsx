@@ -41,6 +41,7 @@ import {
   type NavGroupId,
   type PageId
 } from "@/lib/navigation"
+import { requestOpenProPlaybook } from "@/lib/proPlaybookData"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/BrandMark"
 import { Button } from "@/components/ui/button"
@@ -447,6 +448,22 @@ function SidebarTree({
       </ScrollArea>
 
       <div className="shrink-0 space-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+        {uiMode === "quant" && (
+          <button
+            type="button"
+            onClick={() => {
+              requestOpenProPlaybook()
+              onNavigate?.()
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-border bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-semibold text-foreground transition-colors duration-150 hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <Compass size={14} aria-hidden="true" className="shrink-0 text-[var(--accent-phi)]" />
+              <span className="truncate">{isId ? "Pro Playbook Tour" : "Pro Playbook Tour"}</span>
+            </span>
+            <span className="font-mono-num shrink-0 text-[10px] text-[var(--ink-muted)]">5 Tracks</span>
+          </button>
+        )}
         <Tooltip>
           <TooltipTrigger asChild>
             <a

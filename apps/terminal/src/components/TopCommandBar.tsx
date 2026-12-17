@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import {
   Bell,
   CaretRight,
@@ -20,6 +21,12 @@ import {
   watchApi
 } from "@/lib/api"
 import { findNavGroup, findNavItem } from "@/lib/navigation"
+import {
+  PRO_TOUR_PROGRESS_EVENT,
+  readProTourDoneSet,
+  requestOpenProPlaybook,
+  TOTAL_PRO_PLAYBOOK_STEPS
+} from "@/lib/proPlaybookData"
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -87,6 +94,14 @@ export function TopCommandBar({
     retryDelay: (attempt, err) => computeAlertBackoffDelayMs(attempt, err)
   })
   const unreadAlerts = alertsQuery.data?.unreadCount ?? 0
+  const [proDoneCount, setProDoneCount] = useState<number>(() => readProTourDoneSet().size)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const onProgress = () => setProDoneCount(readProTourDoneSet().size)
+    window.addEventListener(PRO_TOUR_PROGRESS_EVENT, onProgress)
+    return () => window.removeEventListener(PRO_TOUR_PROGRESS_EVENT, onProgress)
+  }, [])
 
   return (
     <>
@@ -220,12 +235,28 @@ export function TopCommandBar({
           <Button
             variant="secondary"
             size="sm"
-            onClick={replayTour}
+            onClick={() => (uiMode === "quant" ? requestOpenProPlaybook() : replayTour())}
             className="hidden h-8 gap-1 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 text-[11px] text-[var(--ink-primary)] hover:text-[var(--accent-phi)] md:inline-flex"
-            aria-label={isId ? "Putar ulang panduan 60 detik" : "Replay 60-second tour"}
+            aria-label={
+              uiMode === "quant"
+                ? isId
+                  ? "Buka Pro Playbook Tour (5 Track)"
+                  : "Open Pro Playbook Tour (5 Tracks)"
+                : isId
+                  ? "Putar ulang panduan 60 detik"
+                  : "Replay 60-second tour"
+            }
           >
             <Compass size={13} />
-            <span className="hidden 2xl:inline">{isId ? "Panduan 60d" : "60s Tour"}</span>
+            <span className="hidden 2xl:inline">
+              {uiMode === "quant"
+                ? isId
+                  ? `Pro Playbook (${proDoneCount}/${TOTAL_PRO_PLAYBOOK_STEPS})`
+                  : `Pro Playbook (${proDoneCount}/${TOTAL_PRO_PLAYBOOK_STEPS})`
+                : isId
+                  ? "Panduan 60d"
+                  : "60s Tour"}
+            </span>
           </Button>
 
           <button
