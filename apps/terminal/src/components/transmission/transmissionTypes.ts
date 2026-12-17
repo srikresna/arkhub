@@ -1,3 +1,4 @@
+import type { TracePillarId, WaveCIntelBundle } from "@phark/shared"
 import type {
   AssetImpactItem,
   WatchDecisionSheetResponse,
@@ -155,6 +156,7 @@ export interface TransmissionDagInput {
   readonly correlations?: WatchQuantCorrelationResponse | Record<string, unknown> | null
   readonly gexCta?: WatchGexCtaResponse | null
   readonly decisionSheet?: WatchDecisionSheetResponse | null
+  readonly waveC?: WaveCIntelBundle | null
 }
 
 export interface TransmissionProMetric {
@@ -355,6 +357,60 @@ export interface TransmissionSynthesisHeaderModel {
   }
 }
 
+export interface TransmissionCatalystPill {
+  readonly archetype: string
+  readonly label: string
+  readonly headline: string
+  readonly severity: string | null
+}
+
+export interface TransmissionCatalystSummary {
+  readonly oilPhysicalRegime: string | null
+  readonly bojRisk: string | null
+  readonly boeStance: string | null
+  readonly maxJumpProbPct: number | null
+  readonly maxJumpSymbol: string | null
+  readonly topStraddleLabel: string | null
+  readonly topStraddleIvRv: number | null
+  readonly activeCatalysts: readonly TransmissionCatalystPill[]
+}
+
+export interface TransmissionPillarSummary {
+  readonly pillarId: TracePillarId
+  readonly shortLabelId: string
+  readonly shortLabelEn: string
+  readonly value: number | null
+  readonly weight: number | null
+  readonly state: string
+  readonly zFormula: string | null
+  readonly partsCount: number
+  readonly primarySeriesId: string | null
+  readonly jumpPageId: PageId
+}
+
+export interface TransmissionFlowGateAsset {
+  readonly symbol: string
+  readonly instScore: number
+  readonly retailScore: number
+  readonly gap: number
+}
+
+export interface TransmissionFlowGateSummary {
+  readonly status: TransmissionGateStatus
+  readonly trackedCount: number
+  readonly extremeCount: number
+  readonly topDivergence: TransmissionFlowGateAsset | null
+  readonly divergentAssets: readonly TransmissionFlowGateAsset[]
+  readonly summaryId: string
+  readonly summaryEn: string
+}
+
+export interface TransmissionEcosystemOverlay {
+  readonly catalysts: TransmissionCatalystSummary
+  readonly sixPillars: readonly TransmissionPillarSummary[]
+  readonly flowGate: TransmissionFlowGateSummary
+}
+
 export interface TransmissionDagModel {
   readonly asOfUtc: string | null
   readonly synthesis: TransmissionSynthesisHeaderModel
@@ -365,6 +421,7 @@ export interface TransmissionDagModel {
   readonly fullCoreAssets: readonly TransmissionCoreAssetRow[]
   readonly edges: readonly TransmissionEdge[]
   readonly inspectorById: Readonly<Record<string, TransmissionInspectorCopy>>
+  readonly ecosystem: TransmissionEcosystemOverlay
 }
 
 export interface VisibleGraphState {

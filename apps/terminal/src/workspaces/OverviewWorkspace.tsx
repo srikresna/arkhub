@@ -96,6 +96,14 @@ export function OverviewWorkspace() {
     retry: false
   })
 
+  const waveCQuery = useQuery({
+    queryKey: ["watch", "quant", "wave-c"],
+    queryFn: ({ signal }) => watchApi.quantWaveC(signal),
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+
   const {
     data: computeData,
     isComputing,
@@ -543,6 +551,7 @@ export function OverviewWorkspace() {
         correlationsData={corrQuery.data ?? null}
         gexCtaData={gexCtaQuery.data ?? null}
         decisionSheetData={sheetQuery.data ?? null}
+        waveCData={waveCQuery.data ?? null}
         onNavigatePage={setPage}
       />
 

@@ -5,6 +5,7 @@ import {
   buildClusterMembers,
   mapShapleyFactorToPipe
 } from "./transmissionAssetRows"
+import { buildTransmissionEcosystem } from "./transmissionEcosystemEnricher"
 import {
   TRANSMISSION_FILTER_TO_PIPE,
   TRANSMISSION_PIPE_CHANNELS,
@@ -129,7 +130,7 @@ function extractGexMetrics(gexCta: TransmissionDagInput["gexCta"]) {
   return { es1Regime, es1NetGex, negGammaCount, totalActive }
 }
 
-const readPillarZ = (regime: Rec | null, key: "A" | "B" | "C" | "E"): number | null => {
+const readPillarZ = (regime: Rec | null, key: "A" | "B" | "C" | "D" | "E" | "F"): number | null => {
   const pillars = asRec(regime?.pillars)
   const entry = asRec(pillars?.[key]) ?? asRec(pillars?.[`pillar_${key.toLowerCase()}`])
   return asNum(entry?.value ?? entry?.z)
@@ -157,7 +158,9 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
   const assetsBySymbol = new Map<string, AssetImpactItem>()
   for (const a of input.assets ?? []) assetsBySymbol.set(a.symbol.toUpperCase(), a)
 
-  const pillarA = readPillarZ(regime, "A"), pillarB = readPillarZ(regime, "B"), pillarC = readPillarZ(regime, "C"), pillarE = readPillarZ(regime, "E")
+  const pillarA = readPillarZ(regime, "A"), pillarB = readPillarZ(regime, "B"), pillarC = readPillarZ(regime, "C"), pillarD = readPillarZ(regime, "D"), pillarE = readPillarZ(regime, "E")
+  const growthPillarZ = pillarD ?? pillarA
+  const policyPillarZ = pillarA ?? pillarB
   const dalioQuadrant = asStr(asRec(regime?.quadrant)?.current) ?? "UNAVAILABLE"
   const growthS = readSeriesStats(bundles, ["FRED:GDPNOW", "FRED:CFNAIMA3"])
   const hgClose = readSeriesStats(bundles, ["PRICE:HG1", "HG1"]).latest ?? asNum(assetsBySymbol.get("HG1")?.price_eod?.close)
@@ -229,12 +232,12 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
   const impulses: TransmissionImpulseNode[] = [
     {
       id: "l1_growth", layer: 1, labelId: "Pertumbuhan", labelEn: "Growth", shortLabel: "GROWTH",
-      primaryValue: pillarA ?? growthS.latest, primaryFormatted: pillarA !== null ? `z ${fmtSigned(pillarA, 2)}` : fmtNum(growthS.latest, 2, "%"),
+      primaryValue: growthPillarZ ?? growthS.latest, primaryFormatted: growthPillarZ !== null ? `z ${fmtSigned(growthPillarZ, 2)}` : fmtNum(growthS.latest, 2, "%"),
       delta20d: growthS.delta20d, deltaFormatted: growthS.delta20d !== null ? `20D ${fmtSigned(growthS.delta20d, 2)}` : dalioQuadrant,
-      pillarId: "A", pillarZ: pillarA, subMetricId: `Dalio ${dalioQuadrant}${cuAu !== null ? ` · Cu/Au ${cuAu}` : ""}`, subMetricEn: `Dalio ${dalioQuadrant}${cuAu !== null ? ` · Cu/Au ${cuAu}` : ""}`,
-      shockTag: dalioQuadrant !== "UNAVAILABLE" ? dalioQuadrant : null, polarity: pillarA !== null ? (pillarA >= 0.35 ? "easing" : pillarA <= -0.35 ? "tightening" : "neutral") : "neutral",
+      pillarId: "A", pillarZ: growthPillarZ, subMetricId: `Dalio ${dalioQuadrant}${cuAu !== null ? ` · Cu/Au ${cuAu}` : ""}`, subMetricEn: `Dalio ${dalioQuadrant}${cuAu !== null ? ` · Cu/Au ${cuAu}` : ""}`,
+      shockTag: dalioQuadrant !== "UNAVAILABLE" ? dalioQuadrant : null, polarity: growthPillarZ !== null ? (growthPillarZ >= 0.35 ? "easing" : growthPillarZ <= -0.35 ? "tightening" : "neutral") : "neutral",
       sparkline20d: growthS.sparkline20d, seriesId: growthS.seriesId, jumpPageId: "macro_growth",
-      inspector: makeInspector("l1_growth", "impulse", "L1 · Impuls Pertumbuhan (Pillar A)", "L1 · Growth Impulse (Pillar A)", "Mengukur momentum ekonomi riil lewat GDPNow, CFNAI, dan rasio Tembaga/Emas.", "Tracks real growth momentum via GDPNow, CFNAI, and the Copper/Gold ratio.", [pm("Pillar A Z", "Pillar A Z", fmtSigned(pillarA, 2)), pm("GDPNow/CFNAI", "GDPNow/CFNAI", fmtNum(growthS.latest, 2)), pm("Cu/Au ×1000", "Cu/Au ×1000", fmtNum(cuAu, 2)), pm("Dalio", "Dalio", dalioQuadrant)], "macro_growth", null, growthS.seriesId)
+      inspector: makeInspector("l1_growth", "impulse", "L1 · Impuls Pertumbuhan (Pilar D)", "L1 · Growth Impulse (Pillar D)", "Mengukur momentum ekonomi riil lewat CFNAI, Sahm Rule, klaim tenaga kerja, GDPNow, dan rasio Tembaga/Emas.", "Tracks real growth momentum via CFNAI, Sahm Rule, claims, GDPNow, and the Copper/Gold ratio.", [pm("Pilar D Z", "Pillar D Z", fmtSigned(growthPillarZ, 2)), pm("GDPNow/CFNAI", "GDPNow/CFNAI", fmtNum(growthS.latest, 2)), pm("Cu/Au ×1000", "Cu/Au ×1000", fmtNum(cuAu, 2)), pm("Dalio", "Dalio", dalioQuadrant)], "macro_growth", null, growthS.seriesId)
     },
     {
       id: "l1_inflation", layer: 1, labelId: "Inflasi & Pasokan", labelEn: "Inflation & Supply", shortLabel: "INFLATION",
@@ -249,10 +252,10 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
       id: "l1_policy", layer: 1, labelId: "Kebijakan CB", labelEn: "CB Policy", shortLabel: "POLICY",
       primaryValue: dgs2.latest, primaryFormatted: fmtNum(dgs2.latest, 2, "%"),
       delta20d: dgs2.delta20d, deltaFormatted: dgs2.delta20d !== null ? `20D ${fmtSigned(dgs2.delta20d * 100, 0, " bp")}` : "—",
-      pillarId: "B", pillarZ: pillarB, subMetricId: jkRegime ? `JK: ${jkRegime}` : `Pillar B ${fmtSigned(pillarB, 2)}`, subMetricEn: jkRegime ? `JK: ${jkRegime}` : `Pillar B ${fmtSigned(pillarB, 2)}`,
+      pillarId: "B", pillarZ: policyPillarZ, subMetricId: jkRegime ? `JK: ${jkRegime}` : `Pilar A ${fmtSigned(policyPillarZ, 2)}`, subMetricEn: jkRegime ? `JK: ${jkRegime}` : `Pillar A ${fmtSigned(policyPillarZ, 2)}`,
       shockTag: jkRegime, polarity: isGrowthShock ? "easing" : polarityFromDelta(dgs2.delta20d, 0.03, true),
       sparkline20d: dgs2.sparkline20d, seriesId: dgs2.seriesId ?? "FRED:DGS2", jumpPageId: "macro_rates",
-      inspector: makeInspector("l1_policy", "impulse", "L1 · Kebijakan Bank Sentral (2Y & JK Shock)", "L1 · Central Bank Policy (2Y & JK Shock)", "Membedakan kenaikan yield 2Y akibat hawkish murni versus kejutan optimisme pertumbuhan.", "Separates 2Y yield moves driven by pure hawkish tightening versus growth information shocks.", [pm("US 2Y", "US 2Y", fmtNum(dgs2.latest, 2, "%")), pm("20D", "20D", dgs2.delta20d !== null ? fmtSigned(dgs2.delta20d * 100, 0, " bp") : "—"), pm("JK Shock", "JK Shock", jkRegime ?? "—"), pm("Pillar B Z", "Pillar B Z", fmtSigned(pillarB, 2))], "macro_rates", null, "FRED:DGS2")
+      inspector: makeInspector("l1_policy", "impulse", "L1 · Kebijakan Bank Sentral (Pilar A · 2Y & JK)", "L1 · Central Bank Policy (Pillar A · 2Y & JK)", "Membedakan kenaikan yield 2Y akibat hawkish murni versus kejutan optimisme pertumbuhan serta sinyal G8 CB.", "Separates 2Y yield moves driven by pure hawkish tightening versus growth information shocks and G8 CB signals.", [pm("US 2Y", "US 2Y", fmtNum(dgs2.latest, 2, "%")), pm("20D", "20D", dgs2.delta20d !== null ? fmtSigned(dgs2.delta20d * 100, 0, " bp") : "—"), pm("JK Shock", "JK Shock", jkRegime ?? "—"), pm("Pilar A Z", "Pillar A Z", fmtSigned(policyPillarZ, 2))], "macro_rates", null, "FRED:DGS2")
     },
     {
       id: "l1_fiscal", layer: 1, labelId: "Fiskal & Kedaulatan", labelEn: "Fiscal & Sovereign", shortLabel: "FISCAL",
@@ -474,7 +477,8 @@ export function buildMacroTransmissionDag(input: TransmissionDagInput): Transmis
   const inspectorById: Record<string, TransmissionInspectorCopy> = {}
   for (const n of [...impulses, ...pipes, ...gates, ...compactAssets]) inspectorById[n.id] = n.inspector
   for (const e of edges) inspectorById[e.id] = e.inspector
-  return { asOfUtc: macro?.asOfUtc ?? asStr(correlations?.computedAtUtc) ?? null, synthesis, impulses, pipes, gates, compactAssets, fullCoreAssets, edges, inspectorById }
+  const ecosystem = buildTransmissionEcosystem(input)
+  return { asOfUtc: macro?.asOfUtc ?? asStr(correlations?.computedAtUtc) ?? null, synthesis, impulses, pipes, gates, compactAssets, fullCoreAssets, edges, inspectorById, ecosystem }
 }
 
 export function computeVisibleGraphState(dag: TransmissionDagModel, filter: TransmissionChannelFilter, focusedNodeId: string | null): VisibleGraphState {

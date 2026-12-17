@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ArrowRight, MagnifyingGlass, Table, X } from "@phosphor-icons/react"
+import { ArrowRight, Crosshair, MagnifyingGlass, Table, X } from "@phosphor-icons/react"
 import type { WatchUiMode } from "@phark/shared"
 import type { PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -41,6 +41,7 @@ export interface TransmissionFullscreenBodyProps {
   readonly onNavigatePage: (page: PageId) => void
   readonly onOpenAssetDeepDive: (symbol: string) => void
   readonly onOpenSeriesProvenance?: (seriesId: string) => void
+  readonly onTraceSymbol?: (symbol: string) => void
 }
 
 export interface TransmissionFullscreenModalProps extends TransmissionFullscreenBodyProps {
@@ -141,7 +142,8 @@ export function TransmissionFullscreenBody({
   onResetFocus,
   onNavigatePage,
   onOpenAssetDeepDive,
-  onOpenSeriesProvenance
+  onOpenSeriesProvenance,
+  onTraceSymbol
 }: TransmissionFullscreenBodyProps) {
   const [groupFilter, setGroupFilter] = useState<AssetMatrixGroupFilter>("ALL")
   const [searchQuery, setSearchQuery] = useState("")
@@ -245,6 +247,7 @@ export function TransmissionFullscreenBody({
         onNavigatePage={onNavigatePage}
         onOpenAssetDeepDive={onOpenAssetDeepDive}
         onOpenSeriesProvenance={onOpenSeriesProvenance}
+        onTraceSymbol={onTraceSymbol}
       />
 
       <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/15 p-3">
@@ -396,14 +399,26 @@ export function TransmissionFullscreenBody({
                       {fmtSigned(row.chg20dPct, 1, "%")}
                     </td>
                     <td className="px-2.5 py-2 text-right">
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => onOpenAssetDeepDive(row.symbol)}
-                      >
-                        <span>{isId ? "Buka" : "Open"}</span>
-                        <ArrowRight size={11} />
-                      </Button>
+                      <div className="inline-flex items-center gap-1">
+                        {onTraceSymbol && (
+                          <Button
+                            variant="phi"
+                            size="xs"
+                            onClick={() => onTraceSymbol(row.symbol)}
+                          >
+                            <Crosshair size={11} />
+                            <span>{isId ? "Lacak" : "Trace"}</span>
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onOpenAssetDeepDive(row.symbol)}
+                        >
+                          <span>{isId ? "Buka" : "Open"}</span>
+                          <ArrowRight size={11} />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 )
@@ -422,6 +437,7 @@ export function TransmissionFullscreenModal({
   onOpenAssetDeepDive,
   onNavigatePage,
   onOpenSeriesProvenance,
+  onTraceSymbol,
   ...rest
 }: TransmissionFullscreenModalProps) {
   return (
@@ -460,6 +476,14 @@ export function TransmissionFullscreenModal({
                 ? (seriesId) => {
                     onOpenChange(false)
                     onOpenSeriesProvenance(seriesId)
+                  }
+                : undefined
+            }
+            onTraceSymbol={
+              onTraceSymbol
+                ? (symbol) => {
+                    onOpenChange(false)
+                    onTraceSymbol(symbol)
                   }
                 : undefined
             }

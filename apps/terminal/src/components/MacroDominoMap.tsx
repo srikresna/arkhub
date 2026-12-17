@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { ArrowsOutSimple, Path, X } from "@phosphor-icons/react"
+import { ArrowsOutSimple, Crosshair, Database, Path, X } from "@phosphor-icons/react"
+import type { TracePillarId, WaveCIntelBundle } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type {
   AssetImpactItem,
@@ -24,9 +25,17 @@ import {
   type TransmissionChannelFilter
 } from "./transmission/transmissionTypes"
 import { TransmissionSynthesisHeader } from "./transmission/TransmissionSynthesisHeader"
+import { TransmissionCatalystStrip } from "./transmission/TransmissionCatalystStrip"
+import { TransmissionAssetPicker } from "./transmission/TransmissionAssetPicker"
 import { TransmissionDagSvg } from "./transmission/TransmissionDagSvg"
 import { TransmissionInspectorBar } from "./transmission/TransmissionInspectorBar"
+import {
+  TransmissionReverseTracePanel,
+  type TraceStepNumber
+} from "./transmission/TransmissionReverseTracePanel"
 import { TransmissionFullscreenModal } from "./transmission/TransmissionFullscreenModal"
+
+export type TransmissionDepthMode = "causal_map" | "step_trace" | "raw_audit"
 
 export interface MacroDominoMapProps {
   readonly seriesBundles?: Readonly<Record<string, WatchSeriesBundleEntry>>
@@ -37,6 +46,7 @@ export interface MacroDominoMapProps {
   readonly correlationsData?: WatchQuantCorrelationResponse | Record<string, unknown> | null
   readonly gexCtaData?: WatchGexCtaResponse | null
   readonly decisionSheetData?: WatchDecisionSheetResponse | null
+  readonly waveCData?: WaveCIntelBundle | null
 }
 
 const BROAD_USD_CANONICAL_SERIES = "FRED:DTWEXBGS"
@@ -53,6 +63,16 @@ const CHANNEL_FILTER_LABELS: Readonly<
   regime_breaks: { id: "Regime Breaks", en: "Regime Breaks" }
 }
 
+const DEPTH_MODE_ITEMS: readonly {
+  readonly id: TransmissionDepthMode
+  readonly labelId: string
+  readonly labelEn: string
+}[] = [
+  { id: "causal_map", labelId: "1 · Peta Kausal", labelEn: "1 · Causal Map" },
+  { id: "step_trace", labelId: "2 · Lacak Bertahap", labelEn: "2 · Step Trace" },
+  { id: "raw_audit", labelId: "3 · Audit Mentah", labelEn: "3 · Raw Audit" }
+]
+
 export function MacroDominoMap({
   seriesBundles,
   assets,
@@ -61,11 +81,17 @@ export function MacroDominoMap({
   workbenchData = null,
   correlationsData = null,
   gexCtaData = null,
-  decisionSheetData = null
+  decisionSheetData = null,
+  waveCData = null
 }: MacroDominoMapProps) {
-  const { locale, uiMode, setPage, openAssetDeepDive, openSeriesProvenance } = useTerminal()
+  const { locale, uiMode, setPage, openAssetDeepDive, openSeriesProvenance, openCatalogSeries } =
+    useTerminal()
   const isId = locale === "id"
 
+  const [depthMode, setDepthMode] = useState<TransmissionDepthMode>("causal_map")
+  const [tracedSymbol, setTracedSymbol] = useState<string>("XAUUSD")
+  const [traceInitStep, setTraceInitStep] = useState<TraceStepNumber>(5)
+  const [traceInitPillar, setTraceInitPillar] = useState<TracePillarId | null>(null)
   const [filter, setFilter] = useState<TransmissionChannelFilter>("all_active")
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null)
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
@@ -83,7 +109,8 @@ export function MacroDominoMap({
         workbench: workbenchData,
         correlations: correlationsData,
         gexCta: gexCtaData,
-        decisionSheet: decisionSheetData
+        decisionSheet: decisionSheetData,
+        waveC: waveCData
       }),
     [
       macroData,
@@ -92,7 +119,8 @@ export function MacroDominoMap({
       workbenchData,
       correlationsData,
       gexCtaData,
-      decisionSheetData
+      decisionSheetData,
+      waveCData
     ]
   )
 
@@ -112,6 +140,10 @@ export function MacroDominoMap({
   const handleSelectNode = (nodeId: string) => {
     setSelectedId(nodeId)
     setFocusedNodeId((prev) => (prev === nodeId ? null : nodeId))
+    const compactMatch = dag.compactAssets.find((a) => a.id === nodeId)
+    if (compactMatch) {
+      setTracedSymbol(compactMatch.leadSymbol)
+    }
   }
 
   const handleSelectEdge = (edgeId: string) => {
@@ -121,6 +153,19 @@ export function MacroDominoMap({
   const handleResetFocus = () => {
     setFocusedNodeId(null)
     setHoveredNodeId(null)
+  }
+
+  const handleTraceSymbol = (symbol: string, step: TraceStepNumber = 5, pillar: TracePillarId | null = null) => {
+    setTracedSymbol(symbol.trim().toUpperCase())
+    setTraceInitStep(step)
+    setTraceInitPillar(pillar)
+    setDepthMode((prev) => (prev === "raw_audit" ? "raw_audit" : "step_trace"))
+  }
+
+  const handleSelectPillar = (pillarId: TracePillarId) => {
+    setTraceInitPillar(pillarId)
+    setTraceInitStep(2)
+    setDepthMode("step_trace")
   }
 
   const breakCount = dag.synthesis.regimeBreaks.activeCount
@@ -134,8 +179,8 @@ export function MacroDominoMap({
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className="text-xs font-semibold text-foreground sm:text-sm">
                 {isId
-                  ? "Peta Transmisi Makro Live v2 (Causal DAG 4-Lapis)"
-                  : "Live Macro Transmission Map v2 (4-Layer Causal DAG)"}
+                  ? "Peta Transmisi Makro Live v3 (Bertahap & Jejak Data Mentah)"
+                  : "Live Macro Transmission Map v3 (Progressive & Raw-Traceable)"}
               </h3>
               <Badge variant="outline" className="hidden sm:inline-flex">
                 {BROAD_USD_CANONICAL_SERIES}
@@ -143,16 +188,19 @@ export function MacroDominoMap({
             </div>
             <p className="text-[11px] text-[var(--ink-muted)]">
               {isId
-                ? `Jaringan empiris 4-lapis (Impuls → Pipa termasuk ${BROAD_USD_CANONICAL_LABEL} → Rel Rezim → Aset) berbasis Shapley R² & Diebold–Yilmaz GFEVD.`
-                : `Empirical 4-layer network (Impulses → Pipes incl. ${BROAD_USD_CANONICAL_LABEL} → Regime Gate → Assets) weighted by Shapley R² & Diebold–Yilmaz GFEVD.`}
+                ? `Ekosistem penuh 5-tahap (L0 Katalis → 6 Pilar A–F → 4 Pipa incl. ${BROAD_USD_CANONICAL_LABEL} → 5 Gate & COT Flow → 39 Aset) yang dapat dilacak balik dari hasil akhir ke data mentah PG17.`
+                : `Full 5-stage ecosystem (L0 Catalysts → 6 Pillars A–F → 4 Pipes incl. ${BROAD_USD_CANONICAL_LABEL} → 5 Gates & COT Flow → 39 Assets) reverse-traceable from final outcome down to raw PG17 records.`}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="profit">{isId ? "Hijau: Longgar" : "Green: Easing"}</Badge>
-          <Badge variant="loss">{isId ? "Merah: Ketat" : "Red: Tightening"}</Badge>
-          <Badge variant="warn">{isId ? "Amber Putus: Regime Break" : "Dashed Amber: Break"}</Badge>
+          <TransmissionAssetPicker
+            assets={dag.fullCoreAssets}
+            selectedSymbol={tracedSymbol}
+            isId={isId}
+            onSelectSymbol={(sym) => handleTraceSymbol(sym, 5, null)}
+          />
           <Button
             variant="outline"
             size="xs"
@@ -173,75 +221,159 @@ export function MacroDominoMap({
         </div>
       </div>
 
-      <TransmissionSynthesisHeader
-        synthesis={dag.synthesis}
-        isId={isId}
-        onSelectDominantPipe={(pipeId) => {
-          setSelectedId(pipeId)
-          setFocusedNodeId(pipeId)
-        }}
-        onSelectRegimeBreaks={() => {
-          handleResetFocus()
-          setFilter("regime_breaks")
-        }}
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TRANSMISSION_CHANNEL_FILTERS.map((key) => {
-            const active = filter === key && !focusedNodeId
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-secondary/20 px-2.5 py-2">
+        <div className="flex flex-wrap items-center gap-1">
+          {DEPTH_MODE_ITEMS.map((item) => {
+            const active = depthMode === item.id
             return (
               <button
-                key={key}
+                key={item.id}
                 type="button"
-                onClick={() => {
-                  handleResetFocus()
-                  setFilter(key)
-                }}
+                onClick={() => setDepthMode(item.id)}
                 className={cn(
-                  "font-mono-num min-h-[34px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] transition-colors sm:min-h-7",
+                  "font-mono-num min-h-8 cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10.5px] transition-colors sm:min-h-7",
                   active
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                    : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:text-foreground"
+                    : "border-border bg-card/80 text-[var(--ink-secondary)] hover:text-foreground"
                 )}
               >
-                {isId ? CHANNEL_FILTER_LABELS[key].id : CHANNEL_FILTER_LABELS[key].en}
-                {key === "regime_breaks" && breakCount > 0 ? ` (${breakCount})` : ""}
+                {isId ? item.labelId : item.labelEn}
               </button>
             )
           })}
         </div>
 
-        {focusedNodeId && (
-          <Button variant="outline" size="xs" onClick={handleResetFocus}>
-            <X size={12} />
-            {isId ? "Reset Fokus" : "Reset Focus"}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="profit">{isId ? "Hijau: Longgar" : "Green: Easing"}</Badge>
+          <Badge variant="loss">{isId ? "Merah: Ketat" : "Red: Tightening"}</Badge>
+          <Badge variant="warn">{isId ? "Amber Putus: Break" : "Dashed Amber: Break"}</Badge>
+        </div>
       </div>
 
-      <TransmissionDagSvg
-        dag={dag}
-        visible={visible}
+      <TransmissionSynthesisHeader
+        synthesis={dag.synthesis}
         isId={isId}
-        uiMode={uiMode}
-        selectedId={selectedId}
-        focusedNodeId={focusedNodeId}
-        onHoverNode={setHoveredNodeId}
-        onSelectNode={handleSelectNode}
-        onSelectEdge={handleSelectEdge}
+        onSelectDominantPipe={(pipeId) => {
+          setDepthMode("causal_map")
+          setSelectedId(pipeId)
+          setFocusedNodeId(pipeId)
+        }}
+        onSelectRegimeBreaks={() => {
+          setDepthMode("causal_map")
+          handleResetFocus()
+          setFilter("regime_breaks")
+        }}
       />
 
-      <TransmissionInspectorBar
-        inspector={activeInspector}
+      <TransmissionCatalystStrip
+        ecosystem={dag.ecosystem}
         isId={isId}
-        uiMode={uiMode}
-        focusedNodeId={focusedNodeId}
-        onResetFocus={handleResetFocus}
+        onTraceSymbol={(sym) => handleTraceSymbol(sym, 5, null)}
         onNavigatePage={setPage}
-        onOpenAssetDeepDive={openAssetDeepDive}
         onOpenSeriesProvenance={openSeriesProvenance}
+        onSelectPillar={handleSelectPillar}
       />
+
+      {depthMode === "causal_map" ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {TRANSMISSION_CHANNEL_FILTERS.map((key) => {
+                const active = filter === key && !focusedNodeId
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      handleResetFocus()
+                      setFilter(key)
+                    }}
+                    className={cn(
+                      "font-mono-num min-h-[34px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] transition-colors sm:min-h-7",
+                      active
+                        ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                        : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:text-foreground"
+                    )}
+                  >
+                    {isId ? CHANNEL_FILTER_LABELS[key].id : CHANNEL_FILTER_LABELS[key].en}
+                    {key === "regime_breaks" && breakCount > 0 ? ` (${breakCount})` : ""}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {focusedNodeId && (
+                <Button variant="outline" size="xs" onClick={handleResetFocus}>
+                  <X size={12} />
+                  {isId ? "Reset Fokus" : "Reset Focus"}
+                </Button>
+              )}
+              <Button variant="phi" size="xs" onClick={() => handleTraceSymbol(tracedSymbol, 5, null)}>
+                <Crosshair size={12} />
+                <span>
+                  {isId ? `Lacak ${tracedSymbol} → Data Mentah` : `Trace ${tracedSymbol} → Raw Data`}
+                </span>
+              </Button>
+            </div>
+          </div>
+
+          <TransmissionDagSvg
+            dag={dag}
+            visible={visible}
+            isId={isId}
+            uiMode={uiMode}
+            selectedId={selectedId}
+            focusedNodeId={focusedNodeId}
+            onHoverNode={setHoveredNodeId}
+            onSelectNode={handleSelectNode}
+            onSelectEdge={handleSelectEdge}
+          />
+
+          <TransmissionInspectorBar
+            inspector={activeInspector}
+            isId={isId}
+            uiMode={uiMode}
+            focusedNodeId={focusedNodeId}
+            onResetFocus={handleResetFocus}
+            onNavigatePage={setPage}
+            onOpenAssetDeepDive={openAssetDeepDive}
+            onOpenSeriesProvenance={openSeriesProvenance}
+            onTraceSymbol={(sym) => handleTraceSymbol(sym, 5, null)}
+          />
+        </>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Database size={13} className="text-[var(--accent-phi)]" />
+              {depthMode === "step_trace"
+                ? isId
+                  ? "Mode Bertahap: telusuri berurut dari Tahap 5 (Hasil Akhir) → Tahap 1 (Observasi Mentah PG17)."
+                  : "Progressive Mode: walk step-by-step from Stage 5 (Outcome) → Stage 1 (Raw PG17 Observations)."
+                : isId
+                  ? "Mode Audit Mentah: semua 5 tahap terbuka sekaligus untuk inspeksi menyeluruh."
+                  : "Raw Audit Mode: all 5 stages expanded simultaneously for full provenance inspection."}
+            </span>
+            <Button variant="outline" size="xs" onClick={() => setDepthMode("causal_map")}>
+              {isId ? "Kembali ke Peta DAG" : "Back to DAG Map"}
+            </Button>
+          </div>
+
+          <TransmissionReverseTracePanel
+            key={`${tracedSymbol}-${traceInitStep}-${traceInitPillar ?? "none"}-${depthMode}`}
+            symbol={tracedSymbol}
+            auditAllMode={depthMode === "raw_audit"}
+            initialStep={traceInitStep}
+            initialPillar={traceInitPillar}
+            isId={isId}
+            onNavigatePage={setPage}
+            onOpenAssetDeepDive={openAssetDeepDive}
+            onOpenSeriesProvenance={openSeriesProvenance}
+            onOpenCatalogSeries={openCatalogSeries}
+          />
+        </div>
+      )}
 
       <TransmissionFullscreenModal
         open={fullscreenOpen}
@@ -261,6 +393,7 @@ export function MacroDominoMap({
         onNavigatePage={setPage}
         onOpenAssetDeepDive={openAssetDeepDive}
         onOpenSeriesProvenance={openSeriesProvenance}
+        onTraceSymbol={(sym) => handleTraceSymbol(sym, 5, null)}
       />
     </Card>
   )

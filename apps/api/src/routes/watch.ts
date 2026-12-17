@@ -19,6 +19,7 @@ import {
 } from "../services/watchAlerts"
 import { getAlertDeliveryStatus } from "../services/watchAlertDelivery"
 import { getWatchQuantWaveC } from "../services/watchIntradayDesk"
+import { getWatchTransmissionTrace } from "../services/watchTransmissionTrace"
 import { watchCroRoutes } from "./watchCroRoutes"
 import {
   acquireUserSseSlot,
@@ -115,6 +116,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
           return yield* Effect.fail(new ValidationError({ message: "Pillar block must be A-F" }))
         }
         return yield* getWatchPillarLineage(blk)
+      }),
+      set
+    )
+  )
+  .get("/transmission/trace/:symbol", ({ request, params, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchTransmissionTrace(params.symbol)
       }),
       set
     )

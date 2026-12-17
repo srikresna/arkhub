@@ -10,6 +10,7 @@ import type {
   WatchIntradayHealthResponse,
   WatchLiveQuote,
   WatchTimezone,
+  WatchTransmissionTraceResponse,
   WatchUiMode,
   WatchUserPreferencesDto,
   WaveCIntelBundle
@@ -508,7 +509,12 @@ export const watchApi = {
     if (opts.symbol) sp.set("symbol", opts.symbol)
     if (opts.eventType) sp.set("eventType", opts.eventType)
     return `/api/watch/quant/ledger?${sp.toString()}`
-  }
+  },
+  transmissionTrace: (symbol: string, signal?: AbortSignal) =>
+    getJson<WatchTransmissionTraceResponse>(
+      `/api/watch/transmission/trace/${encodeURIComponent(symbol.trim().toUpperCase())}`,
+      signal
+    )
 }
 
 export const getWatchAlertDeliveryStatus = watchApi.alertDeliveryStatus

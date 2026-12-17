@@ -13,6 +13,7 @@ import {
   WAVE_C_SNAPSHOT_KEY,
   validateIntradayBarsSymbol
 } from "../services/watchIntradayDesk"
+import { getPreviewWatchTransmissionTrace } from "../services/watchTransmissionTrace"
 import { safeDecodeSeriesId } from "../services/watchSql"
 import {
   MAX_SERIES_BATCH_IDS,
@@ -129,6 +130,9 @@ export const watchPreviewRoutes = new Elysia({
       }),
       set
     )
+  )
+  .get("/transmission/trace/:symbol", ({ params, set }) =>
+    runEffect(getPreviewWatchTransmissionTrace(params.symbol), set)
   )
   .get("/series/batch", ({ query, set }) => handlePreviewSeriesBatch(query, set), {
     query: SERIES_BATCH_QUERY

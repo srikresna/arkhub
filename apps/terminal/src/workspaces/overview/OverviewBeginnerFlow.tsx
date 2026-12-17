@@ -1,4 +1,5 @@
 import { CalendarBlank, Clock, Pulse, ShieldWarning, TrendDown, TrendUp } from "@phosphor-icons/react"
+import type { WaveCIntelBundle } from "@phark/shared"
 import type { LocaleCode } from "@/context/TerminalContext"
 import type {
   AssetImpactItem,
@@ -52,6 +53,7 @@ interface OverviewBeginnerFlowProps {
   readonly correlationsData?: WatchQuantCorrelationResponse | Record<string, unknown> | null
   readonly gexCtaData?: WatchGexCtaResponse | null
   readonly decisionSheetData?: WatchDecisionSheetResponse | null
+  readonly waveCData?: WaveCIntelBundle | null
   readonly onNavigatePage?: (page: PageId) => void
 }
 
@@ -69,6 +71,7 @@ export function OverviewBeginnerFlow({
   correlationsData = null,
   gexCtaData = null,
   decisionSheetData = null,
+  waveCData = null,
   onNavigatePage
 }: OverviewBeginnerFlowProps) {
   return (
@@ -88,6 +91,7 @@ export function OverviewBeginnerFlow({
         correlationsData={correlationsData}
         gexCtaData={gexCtaData}
         decisionSheetData={decisionSheetData}
+        waveCData={waveCData}
       />
 
       <HorizonAlignmentMatrix

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowSquareOut, Info, X } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut, Crosshair, Info, X } from "@phosphor-icons/react"
 import type { WatchUiMode } from "@phark/shared"
 import type { PageId } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +14,7 @@ export interface TransmissionInspectorBarProps {
   readonly onNavigatePage: (page: PageId) => void
   readonly onOpenAssetDeepDive: (symbol: string) => void
   readonly onOpenSeriesProvenance?: (seriesId: string) => void
+  readonly onTraceSymbol?: (symbol: string) => void
 }
 
 export function TransmissionInspectorBar({
@@ -24,7 +25,8 @@ export function TransmissionInspectorBar({
   onResetFocus,
   onNavigatePage,
   onOpenAssetDeepDive,
-  onOpenSeriesProvenance
+  onOpenSeriesProvenance,
+  onTraceSymbol
 }: TransmissionInspectorBarProps) {
   const isBeginner = uiMode === "beginner"
 
@@ -74,9 +76,19 @@ export function TransmissionInspectorBar({
               {isId ? "Reset Fokus" : "Reset Focus"}
             </Button>
           )}
-          {inspector.jumpSymbol && (
+          {inspector.jumpSymbol && onTraceSymbol && (
             <Button
               variant="phi"
+              size="xs"
+              onClick={() => onTraceSymbol(inspector.jumpSymbol!)}
+            >
+              <Crosshair size={12} />
+              <span>{isId ? `Lacak ${inspector.jumpSymbol} → Mentah` : `Trace ${inspector.jumpSymbol} → Raw`}</span>
+            </Button>
+          )}
+          {inspector.jumpSymbol && (
+            <Button
+              variant={onTraceSymbol ? "outline" : "phi"}
               size="xs"
               onClick={() => onOpenAssetDeepDive(inspector.jumpSymbol!)}
             >
@@ -149,7 +161,7 @@ export function TransmissionInspectorBar({
                 <button
                   key={member.symbol}
                   type="button"
-                  onClick={() => onOpenAssetDeepDive(member.symbol)}
+                  onClick={() => (onTraceSymbol ? onTraceSymbol(member.symbol) : onOpenAssetDeepDive(member.symbol))}
                   className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-border bg-card/90 px-2 py-1 text-[10px] transition-colors hover:border-[var(--accent-phi)] hover:bg-secondary/60"
                 >
                   <span className="font-semibold text-foreground">{member.symbol}</span>
