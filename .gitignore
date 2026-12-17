@@ -11,3 +11,5 @@ uploads
 .tanstack
 .astro
 .licenses/
+.worktrees/
+.superpowers/
