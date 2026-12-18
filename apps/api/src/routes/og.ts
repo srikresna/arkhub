@@ -665,6 +665,23 @@ function resolveDifficultyPalette(difficulty: string): { label: string; color: s
   }
 }
 
+function normalizeMtfCount(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(3, Math.trunc(value)))
+}
+
+export function countUniqueTimeframes(timeframesViewed: unknown): number {
+  if (!Array.isArray(timeframesViewed)) return 0
+  const unique = new Set<string>()
+  for (const item of timeframesViewed) {
+    if (typeof item === "string") {
+      const clean = item.trim().toLowerCase()
+      if (clean) unique.add(clean)
+    }
+  }
+  return normalizeMtfCount(unique.size)
+}
+
 export function renderQuestTeaserSvg(input: {
   questLabel: string
   title: string
@@ -672,7 +689,8 @@ export function renderQuestTeaserSvg(input: {
   participantCount: number
   sessionLabel: string
 }): string {
-  const safeLabel = escapeXml(input.questLabel.trim().slice(0, 32) || "CHART QUEST")
+  const rawLabel = input.questLabel.trim().slice(0, 32) || "CHART QUEST"
+  const safeLabel = escapeXml(rawLabel)
   const rawTitle = input.title.replace(/\s+/g, " ").trim() || "Blind Multi-Timeframe Setup"
   const titleLines = rawTitle.length <= 62 ? [rawTitle] : wrapLines(rawTitle, 52, 2)
   const titleFontSize = rawTitle.length <= 36 ? 42 : rawTitle.length <= 52 ? 32 : 26
@@ -682,7 +700,7 @@ export function renderQuestTeaserSvg(input: {
     Math.trunc(Number.isFinite(input.participantCount) ? input.participantCount : 0)
   )
   const safeSession = escapeXml(input.sessionLabel.trim().slice(0, 48) || "ACTIVE SESSION")
-  const badgeWidth = Math.max(136, Math.min(260, safeLabel.length * 11 + 36))
+  const badgeWidth = Math.max(136, Math.min(260, rawLabel.length * 11 + 36))
   const diffWidth = Math.max(118, Math.min(200, diffPalette.label.length * 11 + 36))
   const diffX = 1136 - diffWidth
   const labelX = diffX - 12 - badgeWidth
@@ -770,7 +788,8 @@ export function renderQuestResultSvg(input: {
   brierScore: number | null
   outcomeLabel: string
 }): string {
-  const safeLabel = escapeXml(input.questLabel.trim().slice(0, 32) || "CHART QUEST")
+  const rawLabel = input.questLabel.trim().slice(0, 32) || "CHART QUEST"
+  const safeLabel = escapeXml(rawLabel)
   const cleanHandle = input.handle?.trim().replace(/^@/, "").slice(0, 28)
   const displayHandle = cleanHandle ? `@${escapeXml(cleanHandle)}` : "CHALLENGER"
   const rText = formatQuestR(input.simulatedR)
@@ -788,17 +807,14 @@ export function renderQuestResultSvg(input: {
     0,
     Math.min(40, Math.round(Number.isFinite(input.processScore) ? input.processScore : 0))
   )
-  const safeMtf = Math.max(
-    0,
-    Math.min(3, Math.trunc(Number.isFinite(input.timeframesCount) ? input.timeframesCount : 0))
-  )
+  const safeMtf = normalizeMtfCount(input.timeframesCount)
   const grade = resolveQuestGrade(safeComposite)
   const brierText =
     input.brierScore !== null && Number.isFinite(input.brierScore)
       ? input.brierScore.toFixed(2)
       : "N/A"
   const safeOutcome = escapeXml(input.outcomeLabel.trim().slice(0, 24) || "COMPLETED")
-  const labelWidth = Math.max(136, Math.min(260, safeLabel.length * 11 + 36))
+  const labelWidth = Math.max(136, Math.min(260, rawLabel.length * 11 + 36))
   const labelX = 1136 - labelWidth
 
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
@@ -934,8 +950,9 @@ export function buildQuestCrawlerPageHtml(input: {
     ? `${input.questLabel} · ${formatQuestR(input.result.simulatedR)} (${Math.round(input.result.compositeScore)}/100) | ΦARK`
     : `${input.questLabel} · ${input.title} | ΦARK`
 
+  const safeMtf = input.result ? normalizeMtfCount(input.result.timeframesCount) : 0
   const desc = input.result
-    ? `${input.result.outcomeLabel} · MTF ${input.result.timeframesCount}/3 · Play this blind chart quest with zero spoilers.`
+    ? `${input.result.outcomeLabel} · MTF ${safeMtf}/3 · Play this blind chart quest with zero spoilers.`
     : `Blind Chart Quest · ${input.difficulty.toUpperCase()} · ${input.sessionLabel} · ${input.participantCount} traders`
 
   return `<!doctype html>
@@ -1083,7 +1100,7 @@ async function loadQuestResultForOg(rawAttemptId: string) {
       const handle = row.userId
         ? row.discordUsername || row.telegramUsername || row.userName || null
         : null
-      const timeframesCount = Array.isArray(row.timeframesViewed) ? row.timeframesViewed.length : 0
+      const timeframesCount = countUniqueTimeframes(row.timeframesViewed)
 
       return {
         found: true as const,

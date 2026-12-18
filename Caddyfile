@@ -3,11 +3,15 @@
 
 	header {
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
+
+	@nonFrameable {
+		not path /embed/q/* /tma /tma/*
+	}
+	header @nonFrameable X-Frame-Options "SAMEORIGIN"
 
 	@watch host watch.srikresna.tech
 	@research host research.srikresna.tech
@@ -69,13 +73,14 @@
 	}
 
 	handle /embed/q/* {
-		rewrite * /api/embed/shell{path}
+		uri replace /embed/q/ /api/embed/shell/q/ 1
 		reverse_proxy api:3001 {
 			header_down -X-Frame-Options
 		}
 	}
 
-	handle /tma/* {
+	@tma path /tma /tma/*
+	handle @tma {
 		reverse_proxy web:80 {
 			header_down -X-Frame-Options
 			header_down Content-Security-Policy "frame-ancestors https://web.telegram.org https://*.telegram.org"

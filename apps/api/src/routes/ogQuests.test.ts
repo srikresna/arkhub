@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test"
 import sharp from "sharp"
 import {
   buildQuestCrawlerPageHtml,
+  countUniqueTimeframes,
   renderQuestResultOgPng,
   renderQuestResultSvg,
   renderQuestTeaserOgPng,
@@ -145,30 +146,84 @@ describe("Quest OG cards and Caddyfile routing", () => {
       'name="twitter:image" content="https://ark.srikresna.tech/api/og/quest-result/att_abc123.png"'
     )
     expect(resultHtml).not.toMatch(/\b(LONG|SHORT)\b/i)
+
+    const clampedHtml = buildQuestCrawlerPageHtml({
+      webUrl: "https://ark.srikresna.tech",
+      slug: "daily-042",
+      questLabel: "QUEST #042",
+      title: "Liquidity Sweep Setup",
+      difficulty: "trap",
+      participantCount: 99,
+      sessionLabel: "London Open",
+      result: {
+        attemptId: "att_clamped",
+        simulatedR: 1.5,
+        compositeScore: 84,
+        timeframesCount: 7,
+        outcomeLabel: "TARGET HIT"
+      }
+    })
+    expect(clampedHtml).toContain("MTF 3/3")
   })
 
-  test("Caddyfile routes /q/* crawlers, /embed/q/* without X-Frame-Options, /tma/* with Telegram frame-ancestors, and preserves global SAMEORIGIN", () => {
+  test("badgeWidth and labelWidth are computed from raw trimmed length before XML escaping", () => {
+    const rawLabel = "QUEST #042 & X"
+    const teaserSvg = renderQuestTeaserSvg({
+      questLabel: `  ${rawLabel}  `,
+      title: "Title",
+      difficulty: "standard",
+      participantCount: 1,
+      sessionLabel: "London"
+    })
+    const resultSvg = renderQuestResultSvg({
+      questLabel: `  ${rawLabel}  `,
+      handle: "arief",
+      simulatedR: 1.0,
+      processScore: 30,
+      compositeScore: 80,
+      timeframesCount: 3,
+      brierScore: 0.1,
+      outcomeLabel: "TARGET HIT"
+    })
+    const unescapedExpectedWidth = Math.max(136, Math.min(260, rawLabel.length * 11 + 36))
+    expect(teaserSvg).toContain(`width="${unescapedExpectedWidth}"`)
+    expect(resultSvg).toContain(`width="${unescapedExpectedWidth}"`)
+    expect(countUniqueTimeframes(["htf", "HTF", "mtf", "ltf", "extra", " "])).toBe(3)
+    expect(countUniqueTimeframes(["htf", "htf"])).toBe(1)
+    expect(countUniqueTimeframes(null)).toBe(0)
+  })
+
+  test("Caddyfile routes /q/* crawlers, /embed/q/* without X-Frame-Options, /tma & /tma/* with Telegram frame-ancestors, and scopes SAMEORIGIN via @nonFrameable", () => {
     const caddyPath = resolve(import.meta.dir, "../../../../Caddyfile")
     const caddy = readFileSync(caddyPath, "utf8")
 
-    expect(caddy).toContain('X-Frame-Options "SAMEORIGIN"')
+    const globalHeaderMatch = caddy.match(/\bheader\s*\{[^}]*\}/)
+    expect(globalHeaderMatch).not.toBeNull()
+    expect(globalHeaderMatch![0]).not.toContain("X-Frame-Options")
+
+    expect(caddy).toMatch(/@nonFrameable\s*\{\s*not\s+path\s+\/embed\/q\/\*\s+\/tma\s+\/tma\/\*\s*\}/)
+    expect(caddy).toContain('header @nonFrameable X-Frame-Options "SAMEORIGIN"')
+
     expect(caddy).toMatch(/@journalCrawler\s*\{\s*path\s+\/j\/\*\s+\/p\/\*\s+\/q\/\*/)
 
     const embedIdx = caddy.indexOf("handle /embed/q/*")
-    const tmaIdx = caddy.indexOf("handle /tma/*")
+    const tmaMatcherIdx = caddy.indexOf("@tma path /tma /tma/*")
+    const tmaHandleIdx = caddy.indexOf("handle @tma")
     const fallbackIdx = caddy.indexOf("handle {\n") >= 0 ? caddy.indexOf("handle {\n") : caddy.indexOf("handle {\r\n")
 
     expect(embedIdx).toBeGreaterThan(-1)
-    expect(tmaIdx).toBeGreaterThan(-1)
+    expect(tmaMatcherIdx).toBeGreaterThan(-1)
+    expect(tmaHandleIdx).toBeGreaterThan(tmaMatcherIdx)
     expect(fallbackIdx).toBeGreaterThan(embedIdx)
-    expect(fallbackIdx).toBeGreaterThan(tmaIdx)
+    expect(fallbackIdx).toBeGreaterThan(tmaHandleIdx)
 
-    const embedBlock = caddy.slice(embedIdx, tmaIdx > embedIdx ? tmaIdx : fallbackIdx)
-    expect(embedBlock).toContain("rewrite * /api/embed/shell{path}")
+    const embedBlock = caddy.slice(embedIdx, tmaMatcherIdx)
+    expect(embedBlock).toContain("uri replace /embed/q/ /api/embed/shell/q/ 1")
+    expect(embedBlock).not.toContain("rewrite * /api/embed/shell{path}")
     expect(embedBlock).toContain("reverse_proxy api:3001")
     expect(embedBlock).toContain("header_down -X-Frame-Options")
 
-    const tmaBlock = caddy.slice(tmaIdx, fallbackIdx)
+    const tmaBlock = caddy.slice(tmaHandleIdx, fallbackIdx)
     expect(tmaBlock).toContain("header_down -X-Frame-Options")
     expect(tmaBlock).toContain(
       'header_down Content-Security-Policy "frame-ancestors https://web.telegram.org https://*.telegram.org"'
