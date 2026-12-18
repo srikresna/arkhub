@@ -5,6 +5,7 @@ import { DatabaseError } from "@phark/shared"
 export type BotJobType =
   | "sync_user_roles"
   | "broadcast_resource"
+  | "broadcast_daily_quest"
   | "remind_live"
   | "notify_review"
   | "notify_milestone"

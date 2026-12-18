@@ -8,6 +8,7 @@ import {
   ensureCoreExtensionTables,
   runVersionedMigrations
 } from "@phark/db"
+import { toDayKey } from "@phark/shared"
 import { appRuntime, disposeRuntime } from "./runtime"
 import { AppConfigService } from "./services/config"
 import { AuthService, getAuthCapabilities } from "./services/auth"
@@ -32,6 +33,8 @@ import { watchInternalRoutes } from "./routes/watchInternal"
 import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
 import { questRoutes } from "./routes/quests"
+import { questsInternalRoutes } from "./routes/questsInternal"
+import { promoteDailyQuestForDateEffect } from "./services/questScheduler"
 import { evaluateUpcomingEventCountdownAlerts } from "./services/watchAlerts"
 import { closeWatchBus, initWatchBus } from "./services/watchBus"
 import { awaitPendingIngestAlerts } from "./services/watchIngest"
@@ -492,6 +495,7 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
   .use(adminRoutes)
   .use(ogRoutes)
   .use(questRoutes)
+  .use(questsInternalRoutes)
 
 export type App = typeof app
 
@@ -561,21 +565,61 @@ if (import.meta.main) {
   }
   const countdownTimer = setInterval(runCountdownTick, 5 * 60_000)
 
+  let questSchedulerPromise: Promise<void> | null = null
+  const runQuestPromotionTick = () => {
+    if (questSchedulerPromise) return
+    const task = appRuntime
+      .runPromise(
+        promoteDailyQuestForDateEffect(toDayKey(new Date())).pipe(
+          Effect.tap((result) =>
+            result.promoted
+              ? Effect.logInfo("Daily Chart Quest auto-promoted", {
+                  scenarioId: result.scenarioId,
+                  slug: result.slug,
+                  questNumber: result.questNumber,
+                  utcDateKey: result.utcDateKey,
+                  jobId: result.jobId
+                })
+              : Effect.void
+          ),
+          Effect.catchAll((err) =>
+            Effect.logWarning("Daily Chart Quest promotion tick failed", {
+              error: err instanceof Error ? err.message : String(err)
+            })
+          ),
+          Effect.asVoid
+        )
+      )
+      .catch(() => undefined)
+      .finally(() => {
+        if (questSchedulerPromise === task) {
+          questSchedulerPromise = null
+        }
+      })
+    questSchedulerPromise = task
+  }
+  runQuestPromotionTick()
+  const questSchedulerTimer = setInterval(runQuestPromotionTick, 60_000)
+
   let shuttingDown = false
   const handleShutdown = async (signal: string) => {
     if (shuttingDown) return
     shuttingDown = true
     clearInterval(countdownTimer)
+    clearInterval(questSchedulerTimer)
     await appRuntime
       .runPromise(Effect.logInfo(`Shutting down ΦARK API (${signal})`))
       .catch(() => undefined)
     await app.stop().catch(() => undefined)
     await awaitPendingIngestAlerts(5_000).catch(() => undefined)
-    if (countdownPromise) {
+    const inflightJobs = [countdownPromise, questSchedulerPromise].filter(
+      (p): p is Promise<void> => p !== null
+    )
+    if (inflightJobs.length > 0) {
       let timer: ReturnType<typeof setTimeout> | null = null
       try {
         await Promise.race([
-          countdownPromise,
+          Promise.allSettled(inflightJobs).then(() => undefined),
           new Promise<void>((resolve) => {
             timer = setTimeout(resolve, 5_000)
           })
