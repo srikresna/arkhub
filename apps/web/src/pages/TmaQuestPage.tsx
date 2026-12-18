@@ -7,6 +7,10 @@ import { createQuestsApi } from "../lib/api/quests"
 import { BrandMark } from "../components/BrandMark"
 import { Button, EmptyState, ErrorState, SkeletonRows } from "../components/ui/Primitives"
 import { QuestPlayWorkspace } from "../components/quest/QuestPlayWorkspace"
+import { parseTmaUrlFallback } from "../components/quest/questFlowState"
+
+const TELEGRAM_WEBAPP_SCRIPT_SRC = "https://telegram.org/js/telegram-web-app.js"
+const TELEGRAM_SCRIPT_TIMEOUT_MS = 2500
 
 interface TelegramWebAppInstance {
   initData?: string
@@ -24,19 +28,91 @@ interface TelegramWebAppInstance {
   expand?: () => void
 }
 
+let telegramScriptPromise: Promise<void> | null = null
+
 function getTelegramWebApp(): TelegramWebAppInstance | null {
   if (typeof window === "undefined") return null
   const tg = (window as unknown as { Telegram?: { WebApp?: TelegramWebAppInstance } }).Telegram
   return tg?.WebApp ?? null
 }
 
+function loadTelegramWebAppScript(): Promise<void> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return Promise.resolve()
+  }
+  if (getTelegramWebApp()) {
+    return Promise.resolve()
+  }
+  if (telegramScriptPromise) {
+    return telegramScriptPromise
+  }
+
+  telegramScriptPromise = new Promise<void>((resolve) => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const timer = window.setTimeout(finish, TELEGRAM_SCRIPT_TIMEOUT_MS)
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${TELEGRAM_WEBAPP_SCRIPT_SRC}"]`
+    )
+    if (existing) {
+      if (getTelegramWebApp()) {
+        finish()
+        return
+      }
+      existing.addEventListener("load", finish, { once: true })
+      existing.addEventListener("error", finish, { once: true })
+      return
+    }
+
+    const script = document.createElement("script")
+    script.src = TELEGRAM_WEBAPP_SCRIPT_SRC
+    script.async = true
+    script.addEventListener("load", finish, { once: true })
+    script.addEventListener("error", finish, { once: true })
+    document.head.appendChild(script)
+  })
+
+  return telegramScriptPromise
+}
+
 export function TmaQuestPage() {
   const { slug: routeSlug } = useParams<{ slug?: string }>()
   const [searchParams] = useSearchParams()
   const [notice, setNotice] = useState<string | null>(null)
+  const [tgWebApp, setTgWebApp] = useState<TelegramWebAppInstance | null>(() => getTelegramWebApp())
+  const [sdkReady, setSdkReady] = useState<boolean>(() => Boolean(getTelegramWebApp()))
 
-  const tgWebApp = useMemo(() => getTelegramWebApp(), [])
-  const tmaInitData = tgWebApp?.initData?.trim() || ""
+  useEffect(() => {
+    let cancelled = false
+    if (getTelegramWebApp()) {
+      setTgWebApp(getTelegramWebApp())
+      setSdkReady(true)
+      return
+    }
+    void loadTelegramWebAppScript().then(() => {
+      if (cancelled) return
+      setTgWebApp(getTelegramWebApp())
+      setSdkReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const urlFallback = useMemo(() => {
+    if (typeof window === "undefined") {
+      return { initData: "", startParam: null }
+    }
+    return parseTmaUrlFallback(window.location.hash, window.location.search)
+  }, [searchParams])
+
+  const tmaInitData = tgWebApp?.initData?.trim() || urlFallback.initData
 
   useEffect(() => {
     tgWebApp?.ready?.()
@@ -75,10 +151,11 @@ export function TmaQuestPage() {
     if (fromQuery) return fromQuery
     const fromStartParam =
       tgWebApp?.initDataUnsafe?.start_param?.trim() ||
+      urlFallback.startParam ||
       searchParams.get("tgWebAppStartParam")?.trim()
     if (fromStartParam) return fromStartParam
     return null
-  }, [routeSlug, searchParams, tgWebApp])
+  }, [routeSlug, searchParams, tgWebApp, urlFallback.startParam])
 
   const publicListQuery = useQuery({
     queryKey: ["quests-public", "tma"],
@@ -95,6 +172,19 @@ export function TmaQuestPage() {
       setNotice((prev) => (prev === message ? null : prev))
     }, 3600)
   }, [])
+
+  if (!tmaInitData && !sdkReady) {
+    return (
+      <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+        <div className="mx-auto w-full max-w-2xl px-3 py-6">
+          <SkeletonRows
+            rows={5}
+            label={isId ? "Menyiapkan Telegram Mini App..." : "Initializing Telegram Mini App..."}
+          />
+        </div>
+      </div>
+    )
+  }
 
   if (!tmaInitData) {
     const webHref = explicitSlug ? `/q/${encodeURIComponent(explicitSlug)}` : "/q"

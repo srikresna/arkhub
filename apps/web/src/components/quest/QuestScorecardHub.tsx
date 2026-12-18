@@ -225,6 +225,7 @@ export function QuestScorecardHub({
     const shareText = buildSpoilerFreeShareText({
       questLabel,
       slug: quest.slug,
+      attemptId: attempt.id,
       simulatedR: attempt.simulatedR,
       processScore: attempt.processScore,
       timeframesCount: attempt.timeframesViewed.length,

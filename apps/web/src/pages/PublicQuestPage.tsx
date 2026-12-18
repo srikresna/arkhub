@@ -18,6 +18,8 @@ import { useToast } from "../components/ui/Toast"
 import { QuestPlayWorkspace } from "../components/quest/QuestPlayWorkspace"
 
 const PENDING_CLAIM_STORAGE_KEY = "phark_pending_quest_claim"
+const PENDING_QUEST_SLUG_STORAGE_KEY = "phark_pending_quest_slug"
+const PENDING_REGISTER_CONVERSION_KEY = "phark_pending_quest_register_slug"
 
 function readStoredPendingClaim(): string | null {
   try {
@@ -28,9 +30,12 @@ function readStoredPendingClaim(): string | null {
   }
 }
 
-function writeStoredPendingClaim(token: string) {
+function writeStoredPendingClaim(token: string, questSlug?: string) {
   try {
     window.sessionStorage.setItem(PENDING_CLAIM_STORAGE_KEY, token)
+    if (questSlug && questSlug.trim().length > 0) {
+      window.sessionStorage.setItem(PENDING_QUEST_SLUG_STORAGE_KEY, questSlug.trim())
+    }
   } catch {
     return
   }
@@ -39,8 +44,20 @@ function writeStoredPendingClaim(token: string) {
 function clearStoredPendingClaim() {
   try {
     window.sessionStorage.removeItem(PENDING_CLAIM_STORAGE_KEY)
+    window.sessionStorage.removeItem(PENDING_QUEST_SLUG_STORAGE_KEY)
   } catch {
     return
+  }
+}
+
+function consumePendingRegisterConversionSlug(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_REGISTER_CONVERSION_KEY)
+    if (!raw || raw.trim().length === 0) return null
+    window.sessionStorage.removeItem(PENDING_REGISTER_CONVERSION_KEY)
+    return raw.trim()
+  } catch {
+    return null
   }
 }
 
@@ -63,9 +80,22 @@ export function PublicQuestPage() {
 
   useEffect(() => {
     if (urlClaimToken) {
-      writeStoredPendingClaim(urlClaimToken)
+      writeStoredPendingClaim(urlClaimToken, slug)
     }
-  }, [urlClaimToken])
+  }, [urlClaimToken, slug])
+
+  useEffect(() => {
+    if (meLoading || !me) return
+    const convertedSlug = consumePendingRegisterConversionSlug()
+    if (!convertedSlug) return
+    void questsApi
+      .recordFunnel(convertedSlug, {
+        eventType: "register_converted",
+        sourceSurface: "web_public",
+        utmSource
+      })
+      .catch(() => undefined)
+  }, [me, meLoading, utmSource])
 
   useEffect(() => {
     if (meLoading || !me) return
@@ -146,18 +176,18 @@ export function PublicQuestPage() {
   const handleClaimGuest = useCallback(
     (token: string | null) => {
       if (token) {
-        writeStoredPendingClaim(token)
+        writeStoredPendingClaim(token, slug)
       }
       navigate(`/auth/login?returnTo=${encodeURIComponent(returnTo)}`)
     },
-    [navigate, returnTo]
+    [navigate, returnTo, slug]
   )
 
   const handleSubmitted = useCallback(
     (res: QuestSubmitResponse) => {
       if (!me) {
         if (res.guestClaimToken) {
-          writeStoredPendingClaim(res.guestClaimToken)
+          writeStoredPendingClaim(res.guestClaimToken, slug)
           setSubmittedGuestToken(res.guestClaimToken)
         }
         return
@@ -167,7 +197,7 @@ export function PublicQuestPage() {
       queryClient.invalidateQueries({ queryKey: ["quests-public"] })
       queryClient.invalidateQueries({ queryKey: ["quest-calibration"] })
     },
-    [me, queryClient]
+    [me, queryClient, slug]
   )
 
   const pendingGuestToken = !me

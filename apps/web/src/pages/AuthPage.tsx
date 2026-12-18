@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { DiscordLogo, EnvelopeSimple, Fingerprint, Key, ShieldCheck } from "@phosphor-icons/react"
 import { api, ApiError, type AuthCapabilities } from "../lib/api"
+import { questsApi } from "../lib/api/quests"
+import { extractQuestSlugFromReturnTo } from "../components/quest/questFlowState"
 import { useApp } from "../lib/context"
 import { gsap, PHARK_EASE } from "../lib/motion"
 import {
@@ -20,6 +22,34 @@ const DEFAULT_CAPABILITIES: AuthCapabilities = {
   emailOtp: false,
   passkey: true,
   password: true
+}
+
+const PENDING_QUEST_SLUG_STORAGE_KEY = "phark_pending_quest_slug"
+const PENDING_REGISTER_CONVERSION_KEY = "phark_pending_quest_register_slug"
+
+function readStoredPendingQuestSlug(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_QUEST_SLUG_STORAGE_KEY)
+    return raw && raw.trim().length > 0 ? raw.trim() : null
+  } catch {
+    return null
+  }
+}
+
+function writePendingRegisterConversionSlug(slug: string) {
+  try {
+    window.sessionStorage.setItem(PENDING_REGISTER_CONVERSION_KEY, slug)
+  } catch {
+    return
+  }
+}
+
+function clearPendingRegisterConversionSlug() {
+  try {
+    window.sessionStorage.removeItem(PENDING_REGISTER_CONVERSION_KEY)
+  } catch {
+    return
+  }
 }
 
 function resolveSafeReturnTo(raw: string | null): string | null {
@@ -127,8 +157,26 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     return () => mm.revert()
   }, [])
 
-  const finishSignIn = async () => {
+  const resolveConversionQuestSlug = () =>
+    extractQuestSlugFromReturnTo(safeReturnTo) ?? readStoredPendingQuestSlug()
+
+  const recordQuestRegisterConversion = () => {
+    const questSlug = resolveConversionQuestSlug()
+    if (!questSlug) return
+    clearPendingRegisterConversionSlug()
+    void questsApi
+      .recordFunnel(questSlug, {
+        eventType: "register_converted",
+        sourceSurface: "web_public"
+      })
+      .catch(() => undefined)
+  }
+
+  const finishSignIn = async (recordRegisterConversion = false) => {
     await refreshMe()
+    if (recordRegisterConversion) {
+      recordQuestRegisterConversion()
+    }
     if (safeReturnTo) {
       if (safeReturnTo.startsWith("/")) {
         navigate(safeReturnTo, { replace: true })
@@ -146,6 +194,12 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     setNotice(null)
     setDiscordPending(true)
     try {
+      if (mode === "register") {
+        const questSlug = resolveConversionQuestSlug()
+        if (questSlug) {
+          writePendingRegisterConversionSlug(questSlug)
+        }
+      }
       const callbackURL = safeReturnTo
         ? safeReturnTo.startsWith("/")
           ? `${window.location.origin}${safeReturnTo}`
@@ -220,7 +274,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     setOtpPending(true)
     try {
       await api.auth.signInEmailOtp(cleanEmail, cleanOtp)
-      await finishSignIn()
+      await finishSignIn(mode === "register")
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.common.errorGeneric)
     } finally {
@@ -239,7 +293,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       } else {
         await api.auth.signInEmail(email.trim(), password)
       }
-      await finishSignIn()
+      await finishSignIn(mode === "register")
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.common.errorGeneric)
     } finally {

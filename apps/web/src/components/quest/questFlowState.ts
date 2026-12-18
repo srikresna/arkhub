@@ -68,6 +68,7 @@ export function formatSignedR(simulatedR: number): string {
 export function buildSpoilerFreeShareText(input: {
   questLabel: string
   slug: string
+  attemptId?: string
   simulatedR: number
   processScore: number
   timeframesCount: number
@@ -76,7 +77,10 @@ export function buildSpoilerFreeShareText(input: {
 }): string {
   const cleanOrigin = input.origin.replace(/\/+$/, "")
   const safeSlug = encodeURIComponent(input.slug.trim())
-  const url = `${cleanOrigin}/q/${safeSlug}`
+  const cleanAttemptId = input.attemptId?.trim()
+  const url = cleanAttemptId
+    ? `${cleanOrigin}/q/${safeSlug}?r=${encodeURIComponent(cleanAttemptId)}`
+    : `${cleanOrigin}/q/${safeSlug}`
   const rText = formatSignedR(input.simulatedR)
   const clampedTf = Math.max(0, Math.min(3, Math.trunc(input.timeframesCount)))
   const streakPart =
@@ -105,4 +109,50 @@ export function buildEmbedIframeSnippet(
 
 export function shouldInstantReveal(prefersReducedMotion: boolean): boolean {
   return Boolean(prefersReducedMotion)
+}
+
+export function parseTmaUrlFallback(
+  hash: string,
+  search: string
+): { initData: string; startParam: string | null } {
+  const cleanHash = hash.startsWith("#") ? hash.slice(1) : hash
+  const hashParams = new URLSearchParams(cleanHash)
+  const searchParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search)
+  const initData =
+    hashParams.get("tgWebAppData")?.trim() ||
+    searchParams.get("tgWebAppData")?.trim() ||
+    ""
+  const initDataStartParam = initData
+    ? new URLSearchParams(initData).get("start_param")?.trim() || null
+    : null
+  const startParam =
+    searchParams.get("tgWebAppStartParam")?.trim() ||
+    hashParams.get("tgWebAppStartParam")?.trim() ||
+    initDataStartParam ||
+    null
+  return { initData, startParam }
+}
+
+export function extractQuestSlugFromReturnTo(returnTo: string | null): string | null {
+  if (!returnTo) return null
+  const trimmed = returnTo.trim()
+  if (!trimmed) return null
+  let pathname = trimmed
+  if (!trimmed.startsWith("/")) {
+    try {
+      pathname = new URL(trimmed).pathname
+    } catch {
+      return null
+    }
+  } else {
+    pathname = trimmed.split("?")[0]?.split("#")[0] ?? ""
+  }
+  const match = /^\/q\/([^/?#]+)$/.exec(pathname)
+  if (!match || !match[1]) return null
+  try {
+    const decoded = decodeURIComponent(match[1]).trim()
+    return decoded.length > 0 ? decoded : null
+  } catch {
+    return match[1].trim() || null
+  }
 }

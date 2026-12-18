@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import { createHmac } from "node:crypto"
 import {
+  GUEST_ATTEMPT_VIEW_TTL_MS,
   GUEST_CLAIM_TTL_MS,
   buildEmbedFrameAncestorsCsp,
+  createGuestAttemptViewToken,
   hashClientIp,
   hashTokenSha256,
   sanitizeEmbedAllowedOrigins,
   signGuestClaimToken,
+  verifyGuestAttemptViewToken,
   verifyGuestClaimToken,
   verifyTelegramInitData,
   verifyTurnstileIfConfigured
@@ -101,6 +104,71 @@ describe("questSecurity guest claim tokens", () => {
     expect(verifyGuestClaimToken(token, secret, issuedAtMs - 60_001)).toEqual({
       ok: false,
       reason: "expired"
+    })
+  })
+})
+
+describe("questSecurity guest attempt view tokens", () => {
+  const secret = "test-guest-view-secret-32-bytes-minimum"
+
+  test("round-trips a valid attempt view token within 24 hours", () => {
+    expect(GUEST_ATTEMPT_VIEW_TTL_MS).toBe(24 * 60 * 60_000)
+    const issuedAtMs = 1_700_000_000_000
+    const token = createGuestAttemptViewToken(
+      { attemptId: "att-view-1", scenarioId: "scn-view-1", issuedAtMs },
+      secret
+    )
+    const verified = verifyGuestAttemptViewToken(token, secret, issuedAtMs + 12 * 60 * 60_000)
+    expect(verified).toEqual({
+      ok: true,
+      attemptId: "att-view-1",
+      scenarioId: "scn-view-1",
+      issuedAtMs
+    })
+    const atBoundary = verifyGuestAttemptViewToken(
+      token,
+      secret,
+      issuedAtMs + GUEST_ATTEMPT_VIEW_TTL_MS
+    )
+    expect(atBoundary.ok).toBe(true)
+  })
+
+  test("rejects tampered, wrong-secret, malformed, expired, and cross-domain claim tokens", () => {
+    const issuedAtMs = 1_700_000_000_000
+    const token = createGuestAttemptViewToken(
+      { attemptId: "att-view-2", scenarioId: "scn-view-2", issuedAtMs },
+      secret
+    )
+    const [, sig] = token.split(".")
+    const tamperedBody = Buffer.from(
+      JSON.stringify({ a: "att-other", s: "scn-view-2", i: issuedAtMs }),
+      "utf8"
+    ).toString("base64url")
+    expect(verifyGuestAttemptViewToken(`${tamperedBody}.${sig}`, secret, issuedAtMs + 1000)).toEqual({
+      ok: false,
+      reason: "invalid_sig"
+    })
+    expect(verifyGuestAttemptViewToken(token, "wrong-secret", issuedAtMs + 1000)).toEqual({
+      ok: false,
+      reason: "invalid_sig"
+    })
+    expect(verifyGuestAttemptViewToken("bad-token", secret, issuedAtMs + 1000)).toEqual({
+      ok: false,
+      reason: "malformed"
+    })
+    expect(
+      verifyGuestAttemptViewToken(token, secret, issuedAtMs + GUEST_ATTEMPT_VIEW_TTL_MS + 1)
+    ).toEqual({
+      ok: false,
+      reason: "expired"
+    })
+    const claimToken = signGuestClaimToken(
+      { attemptId: "att-view-2", scenarioId: "scn-view-2", issuedAtMs },
+      secret
+    )
+    expect(verifyGuestAttemptViewToken(claimToken, secret, issuedAtMs + 1000)).toEqual({
+      ok: false,
+      reason: "invalid_sig"
     })
   })
 })

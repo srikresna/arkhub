@@ -683,37 +683,52 @@ export function createPgQuestRepository(deps: {
   const { db } = deps
   return {
     listPublicScenarios: async () => {
-      const rows = await db
-        .select({
-          id: chartQuestScenarios.id,
-          slug: chartQuestScenarios.slug,
-          questNumber: chartQuestScenarios.questNumber,
-          kind: chartQuestScenarios.kind,
-          status: chartQuestScenarios.status,
-          visibility: chartQuestScenarios.visibility,
-          embedEnabled: chartQuestScenarios.embedEnabled,
-          title: chartQuestScenarios.title,
-          difficulty: chartQuestScenarios.difficulty,
-          activeDateKey: chartQuestScenarios.activeDateKey,
-          publishedAt: chartQuestScenarios.publishedAt,
-          closesAt: chartQuestScenarios.closesAt,
-          sessionLabel: sql<string>`${chartQuestScenarios.blindPayload}->>'sessionLabel'`,
-          htfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'htfTf'`,
-          mtfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'mtfTf'`,
-          ltfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'ltfTf'`,
-          createdAt: chartQuestScenarios.createdAt,
-          updatedAt: chartQuestScenarios.updatedAt
-        })
-        .from(chartQuestScenarios)
-        .where(
-          and(
-            eq(chartQuestScenarios.visibility, "public"),
-            inArray(chartQuestScenarios.status, ["published", "archived"])
+      const selection = {
+        id: chartQuestScenarios.id,
+        slug: chartQuestScenarios.slug,
+        questNumber: chartQuestScenarios.questNumber,
+        kind: chartQuestScenarios.kind,
+        status: chartQuestScenarios.status,
+        visibility: chartQuestScenarios.visibility,
+        embedEnabled: chartQuestScenarios.embedEnabled,
+        title: chartQuestScenarios.title,
+        difficulty: chartQuestScenarios.difficulty,
+        activeDateKey: chartQuestScenarios.activeDateKey,
+        publishedAt: chartQuestScenarios.publishedAt,
+        closesAt: chartQuestScenarios.closesAt,
+        sessionLabel: sql<string>`${chartQuestScenarios.blindPayload}->>'sessionLabel'`,
+        htfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'htfTf'`,
+        mtfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'mtfTf'`,
+        ltfTf: sql<string>`${chartQuestScenarios.blindPayload}->>'ltfTf'`,
+        createdAt: chartQuestScenarios.createdAt,
+        updatedAt: chartQuestScenarios.updatedAt
+      }
+      const [dailyRows, campaignRows] = await Promise.all([
+        db
+          .select(selection)
+          .from(chartQuestScenarios)
+          .where(
+            and(
+              eq(chartQuestScenarios.visibility, "public"),
+              eq(chartQuestScenarios.kind, "daily"),
+              inArray(chartQuestScenarios.status, ["published", "archived"])
+            )
           )
-        )
-        .orderBy(desc(chartQuestScenarios.publishedAt), desc(chartQuestScenarios.createdAt))
-        .limit(60)
-      return rows
+          .orderBy(desc(chartQuestScenarios.publishedAt), desc(chartQuestScenarios.createdAt))
+          .limit(60),
+        db
+          .select(selection)
+          .from(chartQuestScenarios)
+          .where(
+            and(
+              eq(chartQuestScenarios.visibility, "public"),
+              eq(chartQuestScenarios.kind, "campaign"),
+              inArray(chartQuestScenarios.status, ["published", "archived"])
+            )
+          )
+          .orderBy(desc(chartQuestScenarios.publishedAt), desc(chartQuestScenarios.createdAt))
+      ])
+      return [...dailyRows, ...campaignRows]
     },
     findScenarioBySlug: async (slug) => {
       const [row] = await db
@@ -1089,7 +1104,9 @@ export function createPgQuestRepository(deps: {
           eq(chartQuestAttempts.scenarioId, chartQuestScenarios.id)
         )
         .where(eq(chartQuestAttempts.userId, userId))
-        .orderBy(desc(chartQuestAttempts.createdAt))
+        .orderBy(
+          sql`COALESCE(${chartQuestAttempts.claimedAt}, ${chartQuestAttempts.createdAt}) DESC`
+        )
         .limit(limit)
       return rows.map((row) => ({
         attempt: row.attempt,

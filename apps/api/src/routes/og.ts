@@ -805,7 +805,7 @@ export function renderQuestResultSvg(input: {
   )
   const safeProcess = Math.max(
     0,
-    Math.min(40, Math.round(Number.isFinite(input.processScore) ? input.processScore : 0))
+    Math.min(50, Math.round(Number.isFinite(input.processScore) ? input.processScore : 0))
   )
   const safeMtf = normalizeMtfCount(input.timeframesCount)
   const grade = resolveQuestGrade(safeComposite)
@@ -862,7 +862,7 @@ export function renderQuestResultSvg(input: {
     <line x1="612" y1="308" x2="1100" y2="308" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
 
     <text x="612" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.6" fill="#8E8B82">TRACK A · PROCESS</text>
-    <text x="612" y="380" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#F5F3EE">${safeProcess}/40</text>
+    <text x="612" y="380" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#F5F3EE">${safeProcess}/50</text>
     <text x="612" y="406" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" fill="#D4B26A">MTF ${safeMtf}/3</text>
 
     <text x="876" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.6" fill="#8E8B82">TRACK B · CALIBRATION</text>

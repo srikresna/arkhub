@@ -11,12 +11,15 @@ import {
 import type { QuestScenarioRecord } from "../../services/questService"
 import {
   QUEST_PROMOTION_ADVISORY_LOCK_ID,
+  computeDailyQuestBroadcastRunAt,
+  createPgQuestPromotionStore,
   promoteDailyQuestForDateEffect,
   type BroadcastDailyQuestPayload,
   type QuestPromotionStore
 } from "../../services/questScheduler"
 import {
   createAdminQuestRoutes,
+  createPgAdminQuestRepository,
   isValidCalendarDateKey,
   mapMentorAuthExit,
   type AdminQuestBuildRequestRecord,
@@ -317,7 +320,7 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
     upsertCuratorView: async (scenarioId, userId, viewedAt) => {
       curatorViews.set(`${scenarioId}:${userId}`, { scenarioId, userId, viewedAt })
     },
-    updateQuest: async (id, patch) => {
+    updateQuest: async (id, patch, options) => {
       const existing = scenarios.get(id)
       if (!existing) return null
       if (patch.slug && patch.slug !== existing.slug) {
@@ -329,9 +332,24 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
           }
         }
       }
+      let nextQuestNumber = existing.questNumber
+      if (
+        options?.assignQuestNumberIfMissing &&
+        existing.kind === "daily" &&
+        existing.questNumber === null
+      ) {
+        let maxNum = 0
+        for (const other of scenarios.values()) {
+          if (typeof other.questNumber === "number" && other.questNumber > maxNum) {
+            maxNum = other.questNumber
+          }
+        }
+        nextQuestNumber = maxNum + 1
+      }
       const next: QuestScenarioRecord = {
         ...existing,
         ...patch,
+        questNumber: nextQuestNumber,
         sealedPayload: patch.sealedPayload ?? existing.sealedPayload
       }
       scenarios.set(id, next)
@@ -1225,5 +1243,199 @@ describe("Task 6: Quest Scheduler, Curator Desk API, & Internal Ingest Routes", 
     )
     expect(forbidRes.ok).toBe(false)
     if (!forbidRes.ok) expect(forbidRes.status).toBe(403)
+  })
+
+  test("8. Broadcast daily quest scheduling respects challengeAnnounceHourWib and handles late promotions and hourWib < 7", async () => {
+    const midnightUtc = new Date("2026-12-18T00:00:05.000Z")
+    expect(computeDailyQuestBroadcastRunAt("2026-12-18", undefined, midnightUtc).toISOString()).toBe(
+      "2026-12-18T01:00:00.000Z"
+    )
+    expect(computeDailyQuestBroadcastRunAt("2026-12-18", 14, midnightUtc).toISOString()).toBe(
+      "2026-12-18T07:00:00.000Z"
+    )
+    const lateNow = new Date("2026-12-18T09:30:00.000Z")
+    expect(computeDailyQuestBroadcastRunAt("2026-12-18", 14, lateNow).toISOString()).toBe(
+      lateNow.toISOString()
+    )
+    const earlyPrevDay = new Date("2026-12-17T21:00:00.000Z")
+    expect(computeDailyQuestBroadcastRunAt("2026-12-18", 5, earlyPrevDay).toISOString()).toBe(
+      "2026-12-17T22:00:00.000Z"
+    )
+    expect(computeDailyQuestBroadcastRunAt("2026-12-18", 5, midnightUtc).toISOString()).toBe(
+      midnightUtc.toISOString()
+    )
+
+    const insertedJobs: Record<string, unknown>[] = []
+    let selectCall = 0
+    const mockTx = {
+      update: () => ({
+        set: () => ({
+          where: () => {
+            const ret = {
+              returning: async () => [
+                {
+                  id: "scn-pg-1",
+                  slug: "daily-pg-001",
+                  questNumber: 6,
+                  title: "PG Daily Quest"
+                }
+              ],
+              then: (resolve: (value: unknown) => unknown) => resolve(undefined)
+            }
+            return ret
+          }
+        })
+      }),
+      select: () => ({
+        from: () => {
+          selectCall += 1
+          if (selectCall === 1) {
+            return Promise.resolve([{ maxNum: 5 }])
+          }
+          if (selectCall === 2) {
+            return {
+              where: () => ({
+                limit: async () => [{ id: "scn-pg-1", questNumber: null }]
+              })
+            }
+          }
+          return {
+            where: () => ({
+              limit: async () => [{ challengeAnnounceHourWib: 15 }]
+            })
+          }
+        }
+      }),
+      insert: () => ({
+        values: async (val: Record<string, unknown>) => {
+          insertedJobs.push(val)
+          return []
+        }
+      })
+    }
+
+    const mockDb = {
+      transaction: async <T>(fn: (tx: typeof mockTx) => Promise<T>) => fn(mockTx)
+    } as unknown as Parameters<typeof createPgQuestPromotionStore>[0]
+
+    const pgStore = createPgQuestPromotionStore(mockDb)
+    const promoted = await pgStore.promoteScenarioAndEnqueueBroadcast(
+      "scn-pg-1",
+      "2026-12-18",
+      midnightUtc
+    )
+    expect(promoted.questNumber).toBe(6)
+    expect(insertedJobs.length).toBe(1)
+    expect((insertedJobs[0]?.runAt as Date).toISOString()).toBe("2026-12-18T08:00:00.000Z")
+  })
+
+  test("9. PATCH /api/admin/quests/:id atomically assigns next questNumber when publishing unnumbered daily quest", async () => {
+    const existingPub = makeScenario({
+      id: "scn-pub-3",
+      slug: "daily-003",
+      kind: "daily",
+      status: "published",
+      questNumber: 3,
+      activeDateKey: "2026-12-17"
+    })
+    const unnumberedDaily = makeScenario({
+      id: "scn-draft-daily",
+      slug: "daily-new",
+      kind: "daily",
+      status: "draft",
+      questNumber: null,
+      activeDateKey: "2026-12-18"
+    })
+    const campaignDraft = makeScenario({
+      id: "scn-draft-campaign",
+      slug: "camp-new",
+      kind: "campaign",
+      status: "draft",
+      questNumber: null
+    })
+    const store = createInMemoryCuratorStore([existingPub, unnumberedDaily, campaignDraft])
+    const adminApp = buildAdminTestApp(store.adminRepo)
+
+    const pubDailyRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-draft-daily", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-1",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ status: "published" })
+      })
+    )
+    expect(pubDailyRes.status).toBe(200)
+    const pubDailyJson = (await pubDailyRes.json()) as { quest: QuestScenarioRecord }
+    expect(pubDailyJson.quest.questNumber).toBe(4)
+
+    const pubCampaignRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-draft-campaign", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-1",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ status: "published" })
+      })
+    )
+    expect(pubCampaignRes.status).toBe(200)
+    const pubCampaignJson = (await pubCampaignRes.json()) as { quest: QuestScenarioRecord }
+    expect(pubCampaignJson.quest.questNumber).toBeNull()
+
+    let txUsed = false
+    const captured: { patch: Record<string, unknown> | null } = { patch: null }
+    let pgSelectIdx = 0
+    const mockAdminTx = {
+      execute: async () => undefined,
+      select: () => ({
+        from: () => {
+          pgSelectIdx += 1
+          if (pgSelectIdx === 1) {
+            return {
+              where: () => ({
+                limit: async () => [{ id: "scn-draft-daily", kind: "daily", questNumber: null }]
+              })
+            }
+          }
+          return Promise.resolve([{ maxNum: 9 }])
+        }
+      }),
+      update: () => ({
+        set: (val: Record<string, unknown>) => {
+          captured.patch = val
+          return {
+            where: () => ({
+              returning: async () => [
+                {
+                  ...unnumberedDaily,
+                  status: "published",
+                  questNumber: val.questNumber as number
+                }
+              ]
+            })
+          }
+        }
+      })
+    }
+    const mockAdminDb = {
+      transaction: async <T>(fn: (tx: typeof mockAdminTx) => Promise<T>) => {
+        txUsed = true
+        return fn(mockAdminTx)
+      }
+    } as unknown as Parameters<typeof createPgAdminQuestRepository>[0]
+
+    const pgAdminRepo = createPgAdminQuestRepository(mockAdminDb)
+    const pgUpdated = await pgAdminRepo.updateQuest(
+      "scn-draft-daily",
+      { status: "published", updatedAt: new Date() },
+      { assignQuestNumberIfMissing: true }
+    )
+    expect(txUsed).toBe(true)
+    expect(captured.patch?.questNumber).toBe(10)
+    expect(pgUpdated?.questNumber).toBe(10)
   })
 })

@@ -1,9 +1,36 @@
 import { Effect } from "effect"
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
-import { DbService, botJobs, chartQuestScenarios, type PharkDatabase } from "@phark/db"
+import {
+  DbService,
+  botJobs,
+  chartQuestScenarios,
+  telegramSchedulerSettings,
+  type PharkDatabase
+} from "@phark/db"
 import { DatabaseError } from "@phark/shared"
 
 export const QUEST_PROMOTION_ADVISORY_LOCK_ID = 884209
+export const DEFAULT_BROADCAST_HOUR_WIB = 8
+
+export function computeDailyQuestBroadcastRunAt(
+  utcDateKey: string,
+  hourWib: number | null | undefined,
+  now: Date
+): Date {
+  const normalizedHourWib =
+    typeof hourWib === "number" && Number.isFinite(hourWib)
+      ? Math.max(0, Math.min(23, Math.trunc(hourWib)))
+      : DEFAULT_BROADCAST_HOUR_WIB
+  const parts = utcDateKey.split("-")
+  const year = Number(parts[0])
+  const month = Number(parts[1])
+  const day = Number(parts[2])
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    return now
+  }
+  const targetUtcMs = Date.UTC(year, month - 1, day, normalizedHourWib - 7, 0, 0, 0)
+  return new Date(Math.max(now.getTime(), targetUtcMs))
+}
 
 export interface QuestAdvisoryLockHandle {
   readonly release: () => Promise<void>
@@ -221,6 +248,19 @@ export function createPgQuestPromotionStore(db: PharkDatabase): QuestPromotionSt
           throw new Error(`Failed to promote quest scenario ${scenarioId}`)
         }
 
+        const [schedulerRow] = await tx
+          .select({
+            challengeAnnounceHourWib: telegramSchedulerSettings.challengeAnnounceHourWib
+          })
+          .from(telegramSchedulerSettings)
+          .where(eq(telegramSchedulerSettings.id, "default"))
+          .limit(1)
+        const broadcastRunAt = computeDailyQuestBroadcastRunAt(
+          utcDateKey,
+          schedulerRow?.challengeAnnounceHourWib,
+          now
+        )
+
         const jobId = crypto.randomUUID()
         await tx.insert(botJobs).values({
           id: jobId,
@@ -232,7 +272,7 @@ export function createPgQuestPromotionStore(db: PharkDatabase): QuestPromotionSt
             title: updated.title
           },
           status: "pending",
-          runAt: now
+          runAt: broadcastRunAt
         })
 
         return {

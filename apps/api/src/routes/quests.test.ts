@@ -12,6 +12,7 @@ import {
 } from "./challenges"
 import {
   buildPublicQuestPayload,
+  createPgQuestRepository,
   isReservedQuestSlug,
   type QuestAttemptRecord,
   type QuestDebriefCommentRecord,
@@ -321,7 +322,10 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
     listUserRecentAttemptsWithScenarios: async (userId, limit) =>
       Array.from(attempts.values())
         .filter((a) => a.userId === userId)
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .sort(
+          (a, b) =>
+            (b.claimedAt ?? b.createdAt).getTime() - (a.claimedAt ?? a.createdAt).getTime()
+        )
         .slice(0, limit)
         .map((a) => {
           const s = scenarios.get(a.scenarioId)!
@@ -400,11 +404,22 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
   }
 }
 
-function buildTestApp(repo: QuestRepository) {
+function buildTestApp(
+  repo: QuestRepository,
+  overrides: {
+    turnstileSecret?: string | null
+    verifyTurnstile?: (
+      token: string | null | undefined,
+      ip: string,
+      secret: string | null
+    ) => Promise<boolean>
+  } = {}
+) {
   const routes = createQuestRoutes({
     repo,
     secret: TEST_SECRET,
-    turnstileSecret: null,
+    turnstileSecret: overrides.turnstileSecret ?? null,
+    verifyTurnstile: overrides.verifyTurnstile,
     telegramBotToken: TEST_BOT_TOKEN,
     loadEmbedShellHtml: async () => "<!doctype html><html><body><div id=\"root\"></div></body></html>",
     resolveSessionUser: async (headers) => {
@@ -1089,22 +1104,50 @@ describe("Chart Quest API routes and anti-cheat invariants", () => {
         body: JSON.stringify(VALID_LONG_TICKET)
       })
     )
-    const guestOwnSubmit = (await guestOwnSubmitRes.json()) as { attempt: { id: string } }
+    const guestOwnSubmit = (await guestOwnSubmitRes.json()) as {
+      attempt: { id: string }
+      attemptViewToken: string | null
+    }
+    expect(typeof guestOwnSubmit.attemptViewToken).toBe("string")
+    expect(guestOwnSubmit.attemptViewToken!.length).toBeGreaterThan(20)
 
-    const guestOwnDebrief = await testApp.handle(
+    const guestRawIdDebrief = await testApp.handle(
       new Request(
         `http://localhost/api/quests/daily-001/debrief?attemptId=${guestOwnSubmit.attempt.id}`
       )
     )
-    expect(guestOwnDebrief.status).toBe(200)
+    expect(guestRawIdDebrief.status).toBe(403)
 
-    const guestOwnStats = await testApp.handle(
+    const guestRawIdStats = await testApp.handle(
       new Request(
         `http://localhost/api/quests/daily-001/stats?attemptId=${guestOwnSubmit.attempt.id}`
       )
     )
-    const guestOwnStatsJson = (await guestOwnStats.json()) as { unlocked: boolean }
-    expect(guestOwnStatsJson.unlocked).toBe(true)
+    expect(guestRawIdStats.status).toBe(200)
+    const guestRawIdStatsJson = (await guestRawIdStats.json()) as { unlocked: boolean }
+    expect(guestRawIdStatsJson.unlocked).toBe(false)
+
+    const guestTokenDebrief = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/debrief?attemptToken=${encodeURIComponent(guestOwnSubmit.attemptViewToken!)}`
+      )
+    )
+    expect(guestTokenDebrief.status).toBe(200)
+
+    const guestTokenStats = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/stats?attemptToken=${encodeURIComponent(guestOwnSubmit.attemptViewToken!)}`
+      )
+    )
+    const guestTokenStatsJson = (await guestTokenStats.json()) as { unlocked: boolean }
+    expect(guestTokenStatsJson.unlocked).toBe(true)
+
+    const tamperedTokenDebrief = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/debrief?attemptToken=${encodeURIComponent(guestOwnSubmit.attemptViewToken! + "x")}`
+      )
+    )
+    expect(tamperedTokenDebrief.status).toBe(403)
   })
 
   test("10. Metadata-only endpoints avoid full scenario JSONB lookups and embed revocation takes effect immediately without cache clear", async () => {
@@ -1160,5 +1203,202 @@ describe("Chart Quest API routes and anti-cheat invariants", () => {
       CHART_QUEST_WEEK_TEMPLATE.slug
     ])
     expect(alreadyHasQuest).toEqual([])
+  })
+
+  test("12. Exempts HMAC-verified unlinked TMA callers from Turnstile while enforcing Turnstile for web guests", async () => {
+    const scenario = makeScenario()
+    const store = createInMemoryQuestRepo([scenario])
+    const testApp = buildTestApp(store.repo, {
+      turnstileSecret: "test-turnstile-secret",
+      verifyTurnstile: async (token, _ip, secret) => {
+        if (!secret) return true
+        return token === "valid-cf-token"
+      }
+    })
+
+    const unlinkedTmaInitData = makeSignedTelegramInitData(999888, "unlinked_tma_user")
+    const tmaRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `tma ${unlinkedTmaInitData}`,
+          "cf-connecting-ip": "203.0.113.55"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    expect(tmaRes.status).toBe(200)
+    const tmaJson = (await tmaRes.json()) as {
+      attempt: { sourceSurface: string; userId: string | null }
+      attemptViewToken: string | null
+    }
+    expect(tmaJson.attempt.userId).toBeNull()
+    expect(tmaJson.attempt.sourceSurface).toBe("tma")
+    expect(typeof tmaJson.attemptViewToken).toBe("string")
+
+    const guestNoTokenRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.56"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    expect(guestNoTokenRes.status).toBe(403)
+    const guestNoTokenJson = (await guestNoTokenRes.json()) as { code: string }
+    expect(guestNoTokenJson.code).toBe("TurnstileFailed")
+
+    const guestValidTokenRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.57"
+        },
+        body: JSON.stringify({
+          ...VALID_LONG_TICKET,
+          turnstileToken: "valid-cf-token"
+        })
+      })
+    )
+    expect(guestValidTokenRes.status).toBe(200)
+  })
+
+  test("13. POST /api/quests/:slug/funnel validates sourceSurface against ALLOWED_SOURCE_SURFACES and enforces 401 on member_only quests", async () => {
+    const publicScenario = makeScenario({ id: "scn-pub", slug: "daily-001", visibility: "public" })
+    const memberScenario = makeScenario({
+      id: "scn-mem",
+      slug: "member-drill",
+      visibility: "member_only",
+      embedEnabled: false
+    })
+    const store = createInMemoryQuestRepo([publicScenario, memberScenario])
+    const testApp = buildTestApp(store.repo)
+
+    const invalidSurfaceRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/funnel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          eventType: "view",
+          sourceSurface: "bogus_surface"
+        })
+      })
+    )
+    expect(invalidSurfaceRes.status).toBe(400)
+
+    const omittedSurfaceRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/funnel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ eventType: "register_converted" })
+      })
+    )
+    expect(omittedSurfaceRes.status).toBe(200)
+    expect(
+      store.funnelEvents.some(
+        (e) => e.eventType === "register_converted" && e.sourceSurface === "web_public"
+      )
+    ).toBe(true)
+
+    const guestMemberFunnel = await testApp.handle(
+      new Request("http://localhost/api/quests/member-drill/funnel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ eventType: "view", sourceSurface: "web_member" })
+      })
+    )
+    expect(guestMemberFunnel.status).toBe(401)
+    const guestMemberFunnelJson = (await guestMemberFunnel.json()) as { code: string }
+    expect(guestMemberFunnelJson.code).toBe("UnauthorizedError")
+
+    const authMemberFunnel = await testApp.handle(
+      new Request("http://localhost/api/quests/member-drill/funnel", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "user-1"
+        },
+        body: JSON.stringify({ eventType: "view", sourceSurface: "web_member" })
+      })
+    )
+    expect(authMemberFunnel.status).toBe(200)
+  })
+
+  test("14. createPgQuestRepository fetches public campaigns separately from 60-capped dailies and merges them", async () => {
+    const dailyRow = {
+      id: "scn-d-1",
+      slug: "daily-001",
+      questNumber: 1,
+      kind: "daily",
+      status: "published",
+      visibility: "public",
+      embedEnabled: true,
+      title: "Daily 1",
+      difficulty: "standard",
+      activeDateKey: "2026-12-18",
+      publishedAt: new Date("2026-12-18T00:00:00.000Z"),
+      closesAt: null,
+      sessionLabel: "London Open",
+      htfTf: "4h",
+      mtfTf: "1h",
+      ltfTf: "15m",
+      createdAt: new Date("2026-12-18T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-18T00:00:00.000Z")
+    }
+    const campaignRow = {
+      ...dailyRow,
+      id: "scn-c-1",
+      slug: "campaign-001",
+      questNumber: null,
+      kind: "campaign",
+      activeDateKey: null,
+      title: "Campaign 1"
+    }
+
+    let selectCount = 0
+    const captured: { dailyLimit: number | null } = { dailyLimit: null }
+    const mockDb = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            orderBy: () => {
+              selectCount += 1
+              if (selectCount === 1) {
+                return {
+                  limit: async (n: number) => {
+                    captured.dailyLimit = n
+                    return [dailyRow]
+                  }
+                }
+              }
+              return Promise.resolve([campaignRow])
+            }
+          })
+        })
+      })
+    } as unknown as Parameters<typeof createPgQuestRepository>[0]["db"]
+
+    const pgRepo = createPgQuestRepository({
+      db: mockDb,
+      onOfficialAttemptRecorded: async () => undefined,
+      loadUserQuestStats: async () => ({
+        totalCompleted: 0,
+        questStreak: 0,
+        longestQuestStreak: 0,
+        streakFreezesAvailable: 0,
+        rolling20Brier: null,
+        avgProcessScore: null,
+        todayDailyQuestDone: false
+      })
+    })
+
+    const merged = await pgRepo.listPublicScenarios()
+    expect(selectCount).toBe(2)
+    expect(captured.dailyLimit).toBe(60)
+    expect(merged.map((r) => r.id)).toEqual(["scn-d-1", "scn-c-1"])
   })
 })

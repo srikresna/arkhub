@@ -50,7 +50,7 @@ describe("Quest OG cards and Caddyfile routing", () => {
       questLabel: "QUEST #042",
       handle: "arief<script>&\"'",
       simulatedR: 2.1,
-      processScore: 38,
+      processScore: 48,
       compositeScore: 92,
       timeframesCount: 3,
       brierScore: 0.04,
@@ -62,6 +62,8 @@ describe("Quest OG cards and Caddyfile routing", () => {
     expect(svg).toContain("QUEST #042")
     expect(svg).toContain("+2.1R")
     expect(svg).toContain("92/100")
+    expect(svg).toContain("48/50")
+    expect(svg).not.toContain("/40")
     expect(svg).toContain("MTF 3/3")
     expect(svg).toContain("0.04")
     expect(svg).toContain("TARGET HIT")
@@ -69,6 +71,18 @@ describe("Quest OG cards and Caddyfile routing", () => {
     expect(svg).not.toMatch(/\b(LONG|SHORT)\b/i)
     expect(svg).not.toMatch(/\b(BTCUSDT|XAUUSD|EURUSD|ETHUSDT|NQ|ES)\b/i)
     expect(svg).not.toMatch(/\b20\d{2}-\d{2}-\d{2}\b/)
+
+    const overMaxSvg = renderQuestResultSvg({
+      questLabel: "QUEST #044",
+      handle: "arief",
+      simulatedR: 1.5,
+      processScore: 65,
+      compositeScore: 95,
+      timeframesCount: 3,
+      brierScore: 0.05,
+      outcomeLabel: "TARGET HIT"
+    })
+    expect(overMaxSvg).toContain("50/50")
 
     const negativeSvg = renderQuestResultSvg({
       questLabel: "QUEST #043",

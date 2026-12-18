@@ -209,6 +209,7 @@ export interface QuestSubmitResponse {
   cohortStats: QuestCohortStatsDto
   percentile: number | null
   guestClaimToken: string | null
+  attemptViewToken?: string | null
 }
 
 export interface QuestStatsResponse {
@@ -427,10 +428,13 @@ export function createQuestsApi(options: CreateQuestsApiOptions = {}) {
         body: JSON.stringify(payload)
       }),
 
-    getStats: (slug: string, params?: { attemptId?: string }) => {
+    getStats: (slug: string, params?: { attemptId?: string; attemptToken?: string }) => {
       const qs = new URLSearchParams()
       if (params?.attemptId) {
         qs.set("attemptId", params.attemptId)
+      }
+      if (params?.attemptToken) {
+        qs.set("attemptToken", params.attemptToken)
       }
       const suffix = qs.toString() ? `?${qs.toString()}` : ""
       return questRequest<QuestStatsResponse>(
@@ -438,10 +442,13 @@ export function createQuestsApi(options: CreateQuestsApiOptions = {}) {
       )
     },
 
-    listDebrief: (slug: string, params?: { attemptId?: string }) => {
+    listDebrief: (slug: string, params?: { attemptId?: string; attemptToken?: string }) => {
       const qs = new URLSearchParams()
       if (params?.attemptId) {
         qs.set("attemptId", params.attemptId)
+      }
+      if (params?.attemptToken) {
+        qs.set("attemptToken", params.attemptToken)
       }
       const suffix = qs.toString() ? `?${qs.toString()}` : ""
       return questRequest<QuestDebriefListResponse>(

@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 
 export const GUEST_CLAIM_TTL_MS = 30 * 60_000
+export const GUEST_ATTEMPT_VIEW_TTL_MS = 24 * 60 * 60_000
 
 const GUEST_CLAIM_FUTURE_SKEW_MS = 60_000
 const TELEGRAM_INIT_DATA_MAX_AGE_SEC = 300
@@ -9,6 +10,93 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 
 function deriveGuestClaimKey(secret: string): Buffer {
   return createHmac("sha256", secret).update("phark:quest-claim:v1").digest()
+}
+
+function deriveGuestAttemptViewKey(secret: string): Buffer {
+  return createHmac("sha256", secret).update("quest-view-v1").digest()
+}
+
+export function createGuestAttemptViewToken(
+  payload: { attemptId: string; scenarioId: string; issuedAtMs?: number },
+  secret: string
+): string {
+  const issuedAtMs = payload.issuedAtMs ?? Date.now()
+  const encodedBody = Buffer.from(
+    JSON.stringify({
+      a: payload.attemptId,
+      s: payload.scenarioId,
+      i: issuedAtMs
+    }),
+    "utf8"
+  ).toString("base64url")
+  const signature = createHmac("sha256", deriveGuestAttemptViewKey(secret))
+    .update(encodedBody)
+    .digest("base64url")
+  return `${encodedBody}.${signature}`
+}
+
+export function verifyGuestAttemptViewToken(
+  token: string,
+  secret: string,
+  nowMs: number = Date.now()
+):
+  | { ok: true; attemptId: string; scenarioId: string; issuedAtMs: number }
+  | { ok: false; reason: "malformed" | "invalid_sig" | "expired" } {
+  if (typeof token !== "string") {
+    return { ok: false, reason: "malformed" }
+  }
+  const parts = token.split(".")
+  if (parts.length !== 2) {
+    return { ok: false, reason: "malformed" }
+  }
+  const [encodedBody, encodedSig] = parts
+  if (!encodedBody || !encodedSig) {
+    return { ok: false, reason: "malformed" }
+  }
+
+  const expectedSig = createHmac("sha256", deriveGuestAttemptViewKey(secret))
+    .update(encodedBody)
+    .digest()
+  const providedSig = Buffer.from(encodedSig, "base64url")
+  if (providedSig.length !== expectedSig.length || !timingSafeEqual(providedSig, expectedSig)) {
+    return { ok: false, reason: "invalid_sig" }
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(Buffer.from(encodedBody, "base64url").toString("utf8"))
+  } catch {
+    return { ok: false, reason: "malformed" }
+  }
+
+  if (parsed === null || typeof parsed !== "object") {
+    return { ok: false, reason: "malformed" }
+  }
+  const record = parsed as Record<string, unknown>
+  if (
+    typeof record.a !== "string" ||
+    record.a.length === 0 ||
+    typeof record.s !== "string" ||
+    record.s.length === 0 ||
+    typeof record.i !== "number" ||
+    !Number.isFinite(record.i)
+  ) {
+    return { ok: false, reason: "malformed" }
+  }
+
+  if (
+    nowMs - record.i > GUEST_ATTEMPT_VIEW_TTL_MS ||
+    record.i > nowMs + GUEST_CLAIM_FUTURE_SKEW_MS
+  ) {
+    return { ok: false, reason: "expired" }
+  }
+
+  return {
+    ok: true,
+    attemptId: record.a,
+    scenarioId: record.s,
+    issuedAtMs: record.i
+  }
 }
 
 export function signGuestClaimToken(

@@ -47,6 +47,7 @@ export interface SniperTicketPanelProps {
   customPlaybookTitles?: readonly string[]
   submitting?: boolean
   disabled?: boolean
+  submitDisabled?: boolean
   errorMessage?: string | null
   locale?: Locale
   footerSlot?: ReactNode
@@ -89,6 +90,7 @@ export function SniperTicketPanel({
   customPlaybookTitles = [],
   submitting = false,
   disabled = false,
+  submitDisabled = false,
   errorMessage = null,
   locale = "id",
   footerSlot,
@@ -186,7 +188,7 @@ export function SniperTicketPanel({
   }
 
   const isDirectional = draft.action === "long" || draft.action === "short"
-  const canSubmit = validation.ok && !submitting && !disabled
+  const canSubmit = validation.ok && !submitting && !disabled && !submitDisabled
 
   return (
     <div

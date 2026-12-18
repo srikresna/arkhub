@@ -35,6 +35,7 @@ import {
   buildDefaultTicketLevels,
   type SniperTicketDraft
 } from "./SniperTicketPanel"
+import { TurnstileChallenge } from "./TurnstileChallenge"
 
 export interface QuestPlayWorkspaceProps {
   slug: string
@@ -112,6 +113,11 @@ export function QuestPlayWorkspace({
   const [justSubmitted, setJustSubmitted] = useState(false)
   const [replayIndex, setReplayIndex] = useState(0)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+
+  const turnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim()
+  const requiresTurnstile = Boolean(turnstileSiteKey) && !isAuthenticated && mode !== "tma"
 
   const viewedSlugRef = useRef<string | null>(null)
   const startedSlugRef = useRef<string | null>(null)
@@ -131,11 +137,18 @@ export function QuestPlayWorkspace({
     setJustSubmitted(false)
     setReplayIndex(0)
     setSubmitError(null)
+    setTurnstileToken(null)
     setDraft(null)
     initializedScenarioIdRef.current = null
     revealedAttemptIdRef.current = null
     setTfState(createInitialTfDwellState("htf", Date.now()))
   }, [slug])
+
+  useEffect(() => {
+    if (!requiresTurnstile) {
+      setTurnstileToken(null)
+    }
+  }, [requiresTurnstile])
 
   useEffect(() => {
     if (!slug || viewedSlugRef.current === slug) return
@@ -153,6 +166,7 @@ export function QuestPlayWorkspace({
   const detail = detailQuery.data ?? null
   const activeAttempt = localSubmit?.attempt ?? detail?.attempt ?? null
   const activeReveal = localSubmit?.reveal ?? detail?.reveal ?? null
+  const activeAttemptViewToken = localSubmit?.attemptViewToken ?? null
   const hasAttempt = Boolean(activeAttempt && activeReveal)
 
   useEffect(() => {
@@ -237,17 +251,31 @@ export function QuestPlayWorkspace({
   )
 
   const statsQuery = useQuery({
-    queryKey: ["quest-stats", mode, slug, activeAttempt?.id ?? null],
+    queryKey: ["quest-stats", mode, slug, activeAttempt?.id ?? null, activeAttemptViewToken],
     queryFn: () =>
-      apiClient.getStats(slug, activeAttempt ? { attemptId: activeAttempt.id } : undefined),
+      apiClient.getStats(
+        slug,
+        activeAttemptViewToken
+          ? { attemptToken: activeAttemptViewToken }
+          : activeAttempt
+            ? { attemptId: activeAttempt.id }
+            : undefined
+      ),
     enabled: Boolean(slug && hasAttempt),
     staleTime: 15_000
   })
 
   const debriefQuery = useQuery({
-    queryKey: ["quest-debrief", mode, slug, activeAttempt?.id ?? null],
+    queryKey: ["quest-debrief", mode, slug, activeAttempt?.id ?? null, activeAttemptViewToken],
     queryFn: () =>
-      apiClient.listDebrief(slug, activeAttempt ? { attemptId: activeAttempt.id } : undefined),
+      apiClient.listDebrief(
+        slug,
+        activeAttemptViewToken
+          ? { attemptToken: activeAttemptViewToken }
+          : activeAttempt
+            ? { attemptId: activeAttempt.id }
+            : undefined
+      ),
     enabled: Boolean(slug && hasAttempt),
     staleTime: 15_000
   })
@@ -277,11 +305,13 @@ export function QuestPlayWorkspace({
         timeframesViewed: viewed,
         sourceSurface,
         embedHost,
-        utmSource
+        utmSource,
+        turnstileToken: requiresTurnstile ? turnstileToken : null
       })
     },
     onSuccess: (res) => {
       setSubmitError(null)
+      setTurnstileToken(null)
       revealedAttemptIdRef.current = res.attempt.id
       setLocalSubmit(res)
       setJustSubmitted(true)
@@ -295,6 +325,10 @@ export function QuestPlayWorkspace({
       onSubmitted?.(res)
     },
     onError: (err) => {
+      if (requiresTurnstile) {
+        setTurnstileToken(null)
+        setTurnstileResetKey((prev) => prev + 1)
+      }
       const msg = err instanceof ApiError ? err.message : dict.common.errorGeneric
       setSubmitError(msg)
       onNotify?.(msg, "error")
@@ -508,8 +542,20 @@ export function QuestPlayWorkspace({
               timeframesViewed={tfState.viewed}
               customPlaybookTitles={playbooks.map((p) => p.title)}
               submitting={submitMutation.isPending}
+              submitDisabled={requiresTurnstile && !turnstileToken}
               errorMessage={submitError}
               locale={locale}
+              footerSlot={
+                requiresTurnstile ? (
+                  <TurnstileChallenge
+                    siteKey={turnstileSiteKey}
+                    theme={theme}
+                    locale={locale}
+                    resetKey={turnstileResetKey}
+                    onToken={setTurnstileToken}
+                  />
+                ) : undefined
+              }
               onSubmit={() => submitMutation.mutate()}
             />
           </div>

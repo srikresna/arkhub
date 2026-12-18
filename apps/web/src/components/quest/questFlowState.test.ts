@@ -3,7 +3,9 @@ import {
   buildEmbedIframeSnippet,
   buildSpoilerFreeShareText,
   createInitialTfDwellState,
+  extractQuestSlugFromReturnTo,
   finalizeTfDwell,
+  parseTmaUrlFallback,
   recordTfDwell,
   shouldInstantReveal
 } from "./questFlowState"
@@ -94,6 +96,37 @@ describe("questFlowState", () => {
     expect(flatText).toContain("0.0R")
   })
 
+  test("buildSpoilerFreeShareText appends ?r=<attemptId> when provided and stays spoiler-free", () => {
+    const withAttempt = buildSpoilerFreeShareText({
+      questLabel: "Quest #042",
+      slug: "quest-042",
+      attemptId: "att_abc-123",
+      simulatedR: 2.35,
+      processScore: 45,
+      timeframesCount: 3,
+      questStreak: 5,
+      origin: "https://ark.srikresna.tech/"
+    })
+    expect(withAttempt).toContain("https://ark.srikresna.tech/q/quest-042?r=att_abc-123")
+    const lower = withAttempt.toLowerCase()
+    expect(lower).not.toContain("long")
+    expect(lower).not.toContain("short")
+    expect(lower).not.toContain("xauusd")
+    expect(lower).not.toContain("btcusd")
+
+    const withBlankAttempt = buildSpoilerFreeShareText({
+      questLabel: "Quest #042",
+      slug: "quest-042",
+      attemptId: "   ",
+      simulatedR: 1.0,
+      processScore: 40,
+      timeframesCount: 3,
+      origin: "https://ark.srikresna.tech"
+    })
+    expect(withBlankAttempt).toContain("https://ark.srikresna.tech/q/quest-042")
+    expect(withBlankAttempt).not.toContain("?r=")
+  })
+
   test("buildEmbedIframeSnippet includes exact sandbox attributes and /embed/q/:slug", () => {
     const snippetDark = buildEmbedIframeSnippet("https://ark.srikresna.tech/", "quest-042", "dark")
     expect(snippetDark).toContain(
@@ -109,5 +142,37 @@ describe("questFlowState", () => {
   test("shouldInstantReveal honors prefers-reduced-motion", () => {
     expect(shouldInstantReveal(true)).toBe(true)
     expect(shouldInstantReveal(false)).toBe(false)
+  })
+
+  test("parseTmaUrlFallback extracts #tgWebAppData and startParam from hash and search", () => {
+    const rawInitData = "user=%7B%22id%22%3A42%7D&auth_date=1700000000&start_param=daily-042&hash=abc"
+    const hash = `#tgWebAppData=${encodeURIComponent(rawInitData)}&tgWebAppVersion=7.10`
+    expect(parseTmaUrlFallback(hash, "")).toEqual({
+      initData: rawInitData,
+      startParam: "daily-042"
+    })
+
+    const withSearchStart = parseTmaUrlFallback(
+      `#tgWebAppData=${encodeURIComponent("auth_date=1&hash=abc")}`,
+      "?tgWebAppStartParam=campaign-gold"
+    )
+    expect(withSearchStart).toEqual({
+      initData: "auth_date=1&hash=abc",
+      startParam: "campaign-gold"
+    })
+
+    expect(parseTmaUrlFallback("", "")).toEqual({
+      initData: "",
+      startParam: null
+    })
+  })
+
+  test("extractQuestSlugFromReturnTo extracts quest slug from relative and absolute /q/:slug paths", () => {
+    expect(extractQuestSlugFromReturnTo("/q/daily-042")).toBe("daily-042")
+    expect(extractQuestSlugFromReturnTo("/q/daily-042?r=att-1&utm_source=x")).toBe("daily-042")
+    expect(extractQuestSlugFromReturnTo("https://ark.srikresna.tech/q/nfp-trap")).toBe("nfp-trap")
+    expect(extractQuestSlugFromReturnTo("/q")).toBeNull()
+    expect(extractQuestSlugFromReturnTo("/app/quest/daily-042")).toBeNull()
+    expect(extractQuestSlugFromReturnTo(null)).toBeNull()
   })
 })

@@ -12,7 +12,6 @@ import {
   type QuestOrderType,
   type QuestSourceSurface,
   type QuestStatus,
-  type QuestVisibility,
   type SniperTicketInput
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
@@ -23,9 +22,11 @@ import { invalidateGamificationCaches, syncUserMilestonesEffect } from "../servi
 import {
   GUEST_CLAIM_TTL_MS,
   buildEmbedFrameAncestorsCsp,
+  createGuestAttemptViewToken,
   hashClientIp,
   hashTokenSha256,
   signGuestClaimToken,
+  verifyGuestAttemptViewToken,
   verifyGuestClaimToken,
   verifyTelegramInitData,
   verifyTurnstileIfConfigured
@@ -77,14 +78,27 @@ function isScenarioClosedForOfficial(
 
 function canUseQueryAttemptId(
   byId: QuestAttemptRecord | null,
-  scenario: { id: string; visibility: QuestVisibility },
+  scenario: { id: string },
   callerUserId: string | null
 ): byId is QuestAttemptRecord {
   if (!byId || byId.scenarioId !== scenario.id) return false
-  if (byId.userId === null) {
-    return scenario.visibility === "public"
-  }
   return callerUserId !== null && byId.userId === callerUserId
+}
+
+async function resolveGuestAttemptByToken(
+  attemptToken: string | undefined,
+  scenarioId: string,
+  secret: string,
+  repo: QuestRepository
+): Promise<QuestAttemptRecord | null> {
+  if (!attemptToken) return null
+  const trimmed = attemptToken.trim()
+  if (!trimmed) return null
+  const verified = verifyGuestAttemptViewToken(trimmed, secret)
+  if (!verified.ok || verified.scenarioId !== scenarioId) return null
+  const byId = await repo.findAttemptById(verified.attemptId)
+  if (!byId || byId.scenarioId !== scenarioId) return null
+  return byId
 }
 
 async function loadScenarioMetaBySlug(
@@ -985,12 +999,15 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
             }
           }
         } else {
-          const turnstileToken =
-            typeof rawBody.turnstileToken === "string" ? rawBody.turnstileToken : null
-          const turnstileOk = await runTurnstileCheck(turnstileToken, clientIp, turnstileSecret)
-          if (!turnstileOk) {
-            set.status = 403
-            return { error: "Turnstile verification failed", code: "TurnstileFailed" }
+          const requiresTurnstile = caller.userId === null && caller.authMethod !== "tma"
+          if (requiresTurnstile) {
+            const turnstileToken =
+              typeof rawBody.turnstileToken === "string" ? rawBody.turnstileToken : null
+            const turnstileOk = await runTurnstileCheck(turnstileToken, clientIp, turnstileSecret)
+            if (!turnstileOk) {
+              set.status = 403
+              return { error: "Turnstile verification failed", code: "TurnstileFailed" }
+            }
           }
         }
 
@@ -1133,6 +1150,14 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           saved.id
         )
 
+        const attemptViewToken =
+          caller.userId === null
+            ? createGuestAttemptViewToken(
+                { attemptId: saved.id, scenarioId: scenario.id, issuedAtMs: now.getTime() },
+                secret
+              )
+            : null
+
         return {
           attempt: sanitizeAttemptForResponse(saved),
           isCuratorSpoiled,
@@ -1146,7 +1171,8 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           },
           cohortStats,
           percentile: callerPercentile,
-          guestClaimToken
+          guestClaimToken,
+          attemptViewToken
         }
       },
       {
@@ -1163,7 +1189,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           return { error: "Reserved quest slug", code: "ValidationError" }
         }
 
-        const { repo, telegramBotToken } = await getRuntimeContext()
+        const { repo, secret, telegramBotToken } = await getRuntimeContext()
         const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
@@ -1179,12 +1205,20 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         let callerAttempt: QuestAttemptRecord | null = null
         if (caller.userId) {
           callerAttempt = await repo.findUserAttemptForScenario(caller.userId, scenario.id)
-        }
-        if (!callerAttempt && query.attemptId) {
-          const byId = await repo.findAttemptById(query.attemptId)
-          if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
-            callerAttempt = byId
+          if (!callerAttempt && query.attemptId) {
+            const byId = await repo.findAttemptById(query.attemptId)
+            if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
+              callerAttempt = byId
+            }
           }
+        }
+        if (!callerAttempt && query.attemptToken) {
+          callerAttempt = await resolveGuestAttemptByToken(
+            query.attemptToken,
+            scenario.id,
+            secret,
+            repo
+          )
         }
 
         const unlocked = Boolean(callerAttempt) || scenario.status === "archived"
@@ -1226,7 +1260,8 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           slug: t.String({ minLength: 1, maxLength: 128 })
         }),
         query: t.Object({
-          attemptId: t.Optional(t.String())
+          attemptId: t.Optional(t.String()),
+          attemptToken: t.Optional(t.String())
         })
       }
     )
@@ -1238,7 +1273,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           return { error: "Reserved quest slug", code: "ValidationError" }
         }
 
-        const { repo, telegramBotToken } = await getRuntimeContext()
+        const { repo, secret, telegramBotToken } = await getRuntimeContext()
         const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
@@ -1255,12 +1290,21 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         if (caller.userId) {
           const userAttempt = await repo.findUserAttemptForScenario(caller.userId, scenario.id)
           if (userAttempt) hasAttempt = true
-        }
-        if (!hasAttempt && query.attemptId) {
-          const byId = await repo.findAttemptById(query.attemptId)
-          if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
-            hasAttempt = true
+          if (!hasAttempt && query.attemptId) {
+            const byId = await repo.findAttemptById(query.attemptId)
+            if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
+              hasAttempt = true
+            }
           }
+        }
+        if (!hasAttempt && query.attemptToken) {
+          const guestAttempt = await resolveGuestAttemptByToken(
+            query.attemptToken,
+            scenario.id,
+            secret,
+            repo
+          )
+          if (guestAttempt) hasAttempt = true
         }
 
         if (!hasAttempt) {
@@ -1279,7 +1323,8 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           slug: t.String({ minLength: 1, maxLength: 128 })
         }),
         query: t.Object({
-          attemptId: t.Optional(t.String())
+          attemptId: t.Optional(t.String()),
+          attemptToken: t.Optional(t.String())
         })
       }
     )
@@ -1342,17 +1387,23 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
     )
     .post(
       "/api/quests/:slug/funnel",
-      async ({ params, body, set }) => {
+      async ({ request, params, body, set }) => {
         if (isReservedQuestSlug(params.slug)) {
           set.status = 400
           return { error: "Reserved quest slug", code: "ValidationError" }
         }
 
-        const { repo } = await getRuntimeContext()
+        const { repo, telegramBotToken } = await getRuntimeContext()
         const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
           return { error: "Quest not found", code: "NotFoundError" }
+        }
+
+        const caller = await resolveCaller(request.headers, repo, telegramBotToken)
+        if (scenario.visibility === "member_only" && !caller.userId) {
+          set.status = 401
+          return { error: "Member authentication required", code: "UnauthorizedError" }
         }
 
         const payload = body as {
@@ -1372,7 +1423,20 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           }
         }
 
-        const sourceSurface = sanitizeShortText(payload?.sourceSurface, 32) ?? "web_public"
+        let sourceSurface: QuestSourceSurface = "web_public"
+        if (payload?.sourceSurface !== undefined && payload?.sourceSurface !== null) {
+          const candidate =
+            typeof payload.sourceSurface === "string" ? payload.sourceSurface.trim() : ""
+          if (!ALLOWED_SOURCE_SURFACES.has(candidate as QuestSourceSurface)) {
+            set.status = 400
+            return {
+              error: "sourceSurface must be one of web_member, web_public, embed, tma",
+              code: "ValidationError"
+            }
+          }
+          sourceSurface = candidate as QuestSourceSurface
+        }
+
         const embedHost = sanitizeEmbedHost(payload?.embedHost)
         const utmSource = sanitizeShortText(payload?.utmSource, 64)
 

@@ -187,7 +187,7 @@ export function MemberQuestPage() {
             {questStats ? questStats.streakFreezesAvailable : "—"}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-            {isId ? "1 freeze tiap 7 hari beruntun" : "1 freeze earned per 7-day streak"}
+            {isId ? "1 freeze tiap 5 hari beruntun" : "1 freeze earned per 5-day streak"}
           </p>
         </MagicCard>
 

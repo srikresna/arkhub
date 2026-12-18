@@ -132,6 +132,10 @@ export interface AdminQuestUpdatePatch {
   updatedAt: Date
 }
 
+export interface AdminQuestUpdateOptions {
+  assignQuestNumberIfMissing?: boolean
+}
+
 export interface AdminQuestRepository {
   listQuests: (filters: {
     status?: QuestStatus
@@ -141,7 +145,11 @@ export interface AdminQuestRepository {
   }) => Promise<AdminQuestListItem[]>
   findQuestById: (id: string) => Promise<QuestScenarioRecord | null>
   upsertCuratorView: (scenarioId: string, userId: string, viewedAt: Date) => Promise<void>
-  updateQuest: (id: string, patch: AdminQuestUpdatePatch) => Promise<QuestScenarioRecord | null>
+  updateQuest: (
+    id: string,
+    patch: AdminQuestUpdatePatch,
+    options?: AdminQuestUpdateOptions
+  ) => Promise<QuestScenarioRecord | null>
   deleteQuest: (id: string) => Promise<boolean>
   createBuildRequest: (record: AdminQuestBuildRequestRecord) => Promise<AdminQuestBuildRequestRecord>
   listBuildRequests: (filters: {
@@ -384,7 +392,42 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
           set: { viewedAt }
         })
     },
-    updateQuest: async (id, patch) => {
+    updateQuest: async (id, patch, options) => {
+      if (options?.assignQuestNumberIfMissing) {
+        return db.transaction(async (tx) => {
+          const [current] = await tx
+            .select({
+              id: chartQuestScenarios.id,
+              kind: chartQuestScenarios.kind,
+              questNumber: chartQuestScenarios.questNumber
+            })
+            .from(chartQuestScenarios)
+            .where(eq(chartQuestScenarios.id, id))
+            .limit(1)
+          if (!current) return null
+          let nextPatch: AdminQuestUpdatePatch & { questNumber?: number } = patch
+          if (current.kind === "daily" && current.questNumber === null) {
+            await tx.execute(
+              sql`SELECT pg_advisory_xact_lock(hashtext('chart_quest_number_seq'))`
+            )
+            const [maxRow] = await tx
+              .select({
+                maxNum: sql<number>`COALESCE(MAX(${chartQuestScenarios.questNumber}), 0)::int`
+              })
+              .from(chartQuestScenarios)
+            nextPatch = {
+              ...patch,
+              questNumber: (maxRow?.maxNum ?? 0) + 1
+            }
+          }
+          const [updated] = await tx
+            .update(chartQuestScenarios)
+            .set(nextPatch)
+            .where(eq(chartQuestScenarios.id, id))
+            .returning()
+          return updated ?? null
+        })
+      }
       const [updated] = await db
         .update(chartQuestScenarios)
         .set(patch)
@@ -914,7 +957,15 @@ export function createAdminQuestRoutes(options: CreateAdminQuestRoutesOptions = 
         }
 
         try {
-          const updated = await repo.updateQuest(existing.id, patch)
+          const shouldAssignQuestNumber =
+            existing.kind === "daily" &&
+            patch.status === "published" &&
+            existing.questNumber === null
+          const updated = await repo.updateQuest(
+            existing.id,
+            patch,
+            shouldAssignQuestNumber ? { assignQuestNumberIfMissing: true } : undefined
+          )
           if (!updated) {
             set.status = 404
             return { error: "Quest not found", code: "NotFoundError" }
