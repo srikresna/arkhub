@@ -1,10 +1,12 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, gte, sql } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm"
 import sharp, { type OverlayOptions } from "sharp"
 import { join, resolve } from "node:path"
 import {
   DbService,
+  chartQuestAttempts,
+  chartQuestScenarios,
   roles,
   tradeJournalCharts,
   tradeJournals,
@@ -607,9 +609,499 @@ const ogSlugParamSchema = t.Object({
   slug: t.String({ minLength: 1, maxLength: 128 })
 })
 
+const ogAttemptIdParamSchema = t.Object({
+  attemptId: t.String({ minLength: 1, maxLength: 128 })
+})
+
 const ogUserIdParamSchema = t.Object({
   userId: t.String({ minLength: 1, maxLength: 132 })
 })
+
+const QUEST_OUTCOME_LABELS: Record<string, string> = {
+  tp: "TARGET HIT",
+  sl: "STOPPED OUT",
+  expired: "TIME EXPIRED",
+  unfilled: "LIMIT UNFILLED",
+  no_trade_good: "DISCIPLINED PASS",
+  no_trade_missed: "MISSED MOVE"
+}
+
+function formatQuestLabel(questNumber: number | null, kind: string): string {
+  if (typeof questNumber === "number" && Number.isFinite(questNumber) && questNumber > 0) {
+    return `QUEST #${String(Math.trunc(questNumber)).padStart(3, "0")}`
+  }
+  return kind === "daily" ? "DAILY QUEST" : "CHART QUEST"
+}
+
+function formatQuestR(r: number): string {
+  if (!Number.isFinite(r)) return "0.0R"
+  const rounded = Number(r.toFixed(2))
+  const absStr = Number.isInteger(rounded) ? Math.abs(rounded).toFixed(1) : String(Math.abs(rounded))
+  if (rounded > 0) return `+${absStr}R`
+  if (rounded < 0) return `-${absStr}R`
+  return "0.0R"
+}
+
+function resolveQuestGrade(compositeScore: number): string {
+  if (compositeScore >= 90) return "S"
+  if (compositeScore >= 80) return "A"
+  if (compositeScore >= 70) return "B"
+  if (compositeScore >= 55) return "C"
+  return "D"
+}
+
+function resolveDifficultyPalette(difficulty: string): { label: string; color: string; bg: string } {
+  const clean = difficulty.trim().toLowerCase()
+  if (clean === "trap") {
+    return { label: "TRAP", color: "#F87171", bg: "#291416" }
+  }
+  if (clean === "advanced") {
+    return { label: "ADVANCED", color: "#D4B26A", bg: "#221D12" }
+  }
+  return {
+    label: (difficulty.trim() || "STANDARD").toUpperCase().slice(0, 16),
+    color: "#34D399",
+    bg: "#0E241C"
+  }
+}
+
+export function renderQuestTeaserSvg(input: {
+  questLabel: string
+  title: string
+  difficulty: string
+  participantCount: number
+  sessionLabel: string
+}): string {
+  const safeLabel = escapeXml(input.questLabel.trim().slice(0, 32) || "CHART QUEST")
+  const rawTitle = input.title.replace(/\s+/g, " ").trim() || "Blind Multi-Timeframe Setup"
+  const titleLines = rawTitle.length <= 62 ? [rawTitle] : wrapLines(rawTitle, 52, 2)
+  const titleFontSize = rawTitle.length <= 36 ? 42 : rawTitle.length <= 52 ? 32 : 26
+  const diffPalette = resolveDifficultyPalette(input.difficulty)
+  const safeParticipants = Math.max(
+    0,
+    Math.trunc(Number.isFinite(input.participantCount) ? input.participantCount : 0)
+  )
+  const safeSession = escapeXml(input.sessionLabel.trim().slice(0, 48) || "ACTIVE SESSION")
+  const badgeWidth = Math.max(136, Math.min(260, safeLabel.length * 11 + 36))
+  const diffWidth = Math.max(118, Math.min(200, diffPalette.label.length * 11 + 36))
+  const diffX = 1136 - diffWidth
+  const labelX = diffX - 12 - badgeWidth
+
+  const titleSvg = titleLines
+    .map(
+      (line, idx) =>
+        `<text x="64" y="${234 + idx * 42}" font-family="DejaVu Serif, Georgia, serif" font-size="${titleFontSize}" font-weight="700" fill="#F5F3EE">${escapeXml(line)}</text>`
+    )
+    .join("")
+
+  return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="qbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0E0E11"/>
+        <stop offset="60%" stop-color="#0B0B0D"/>
+        <stop offset="100%" stop-color="#15130E"/>
+      </linearGradient>
+      <radialGradient id="qglow" cx="16%" cy="18%" r="58%">
+        <stop offset="0%" stop-color="#C8A862" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#C8A862" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="qgrid" width="44" height="44" patternUnits="userSpaceOnUse">
+        <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#FFFFFF" stroke-opacity="0.032" stroke-width="1"/>
+      </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#qbg)"/>
+    <rect width="1200" height="630" fill="url(#qgrid)"/>
+    <rect width="1200" height="630" fill="url(#qglow)"/>
+    <rect x="24" y="24" width="1152" height="582" rx="22" fill="none" stroke="#C8A862" stroke-opacity="0.28" stroke-width="1.2"/>
+
+    <rect x="${labelX}" y="68" width="${badgeWidth}" height="38" rx="10" fill="#181611" stroke="#D4B26A" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="${labelX + badgeWidth / 2}" y="92" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700" letter-spacing="1.6" fill="#D4B26A">${safeLabel}</text>
+
+    <rect x="${diffX}" y="68" width="${diffWidth}" height="38" rx="10" fill="${diffPalette.bg}" stroke="${diffPalette.color}" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="${diffX + diffWidth / 2}" y="92" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" letter-spacing="1.5" fill="${diffPalette.color}">${escapeXml(diffPalette.label)}</text>
+
+    <text x="64" y="176" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="2.8" fill="#C8A862">DAILY CHART QUEST · BLIND MULTI-TIMEFRAME SETUP</text>
+    ${titleSvg}
+
+    <rect x="64" y="318" width="576" height="190" rx="16" fill="#121216" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
+    <text x="92" y="356" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="2" fill="#8E8B82">SESSION CONTEXT</text>
+    <text x="92" y="388" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="600" fill="#F5F3EE">${safeSession}</text>
+
+    <line x1="92" y1="414" x2="612" y2="414" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+
+    <text x="92" y="448" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.8" fill="#8E8B82">PARTICIPANTS</text>
+    <text x="92" y="482" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#D4B26A">${safeParticipants} TRADERS</text>
+
+    <text x="348" y="448" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.8" fill="#8E8B82">BLIND PROTOCOL</text>
+    <text x="348" y="482" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="600" fill="#E5DFD2">NO TICKER · NO DATE</text>
+
+    <rect x="668" y="318" width="468" height="190" rx="16" fill="#111115" stroke="#C8A862" stroke-opacity="0.34" stroke-width="1.2"/>
+    <text x="696" y="354" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="600" letter-spacing="2" fill="#D4B26A">REBASED PRICE ACTION · 100.0 BASE</text>
+    <line x1="696" y1="410" x2="1108" y2="410" stroke="#C8A862" stroke-opacity="0.22" stroke-dasharray="6 6" stroke-width="1"/>
+    <rect x="720" y="400" width="12" height="36" rx="2" fill="#34D399"/>
+    <line x1="726" y1="390" x2="726" y2="444" stroke="#34D399" stroke-width="2"/>
+    <rect x="756" y="388" width="12" height="28" rx="2" fill="#34D399"/>
+    <line x1="762" y1="378" x2="762" y2="424" stroke="#34D399" stroke-width="2"/>
+    <rect x="792" y="394" width="12" height="32" rx="2" fill="#F87171"/>
+    <line x1="798" y1="384" x2="798" y2="434" stroke="#F87171" stroke-width="2"/>
+    <rect x="828" y="376" width="12" height="40" rx="2" fill="#34D399"/>
+    <line x1="834" y1="366" x2="834" y2="426" stroke="#34D399" stroke-width="2"/>
+    <rect x="864" y="370" width="12" height="26" rx="2" fill="#D4B26A"/>
+    <line x1="870" y1="360" x2="870" y2="408" stroke="#D4B26A" stroke-width="2"/>
+    <text x="904" y="396" font-family="DejaVu Sans Mono, monospace" font-size="13" fill="#B5B1A7">HTF / MTF / LTF</text>
+    <text x="904" y="422" font-family="DejaVu Sans Mono, monospace" font-size="13" fill="#8E8B82">CUTOFF SEALED</text>
+    <rect x="696" y="454" width="412" height="36" rx="8" fill="#1C1912" stroke="#D4B26A" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="902" y="477" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#D4B26A">ACCEPT THE BLIND CHALLENGE</text>
+
+    <line x1="64" y1="534" x2="1136" y2="534" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+    <text x="64" y="568" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="600" letter-spacing="1.8" fill="#E5DFD2">ARK.SRIKRESNA.TECH/Q</text>
+    <text x="1136" y="568" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2" fill="#8E8B82">VERIFIED ΦARK BLIND QUEST</text>
+  </svg>`
+}
+
+export function renderQuestResultSvg(input: {
+  questLabel: string
+  handle: string | null
+  simulatedR: number
+  processScore: number
+  compositeScore: number
+  timeframesCount: number
+  brierScore: number | null
+  outcomeLabel: string
+}): string {
+  const safeLabel = escapeXml(input.questLabel.trim().slice(0, 32) || "CHART QUEST")
+  const cleanHandle = input.handle?.trim().replace(/^@/, "").slice(0, 28)
+  const displayHandle = cleanHandle ? `@${escapeXml(cleanHandle)}` : "CHALLENGER"
+  const rText = formatQuestR(input.simulatedR)
+  const rColor =
+    Number.isFinite(input.simulatedR) && input.simulatedR > 0
+      ? "#34D399"
+      : Number.isFinite(input.simulatedR) && input.simulatedR < 0
+        ? "#F87171"
+        : "#D4B26A"
+  const safeComposite = Math.max(
+    0,
+    Math.min(100, Math.round(Number.isFinite(input.compositeScore) ? input.compositeScore : 0))
+  )
+  const safeProcess = Math.max(
+    0,
+    Math.min(40, Math.round(Number.isFinite(input.processScore) ? input.processScore : 0))
+  )
+  const safeMtf = Math.max(
+    0,
+    Math.min(3, Math.trunc(Number.isFinite(input.timeframesCount) ? input.timeframesCount : 0))
+  )
+  const grade = resolveQuestGrade(safeComposite)
+  const brierText =
+    input.brierScore !== null && Number.isFinite(input.brierScore)
+      ? input.brierScore.toFixed(2)
+      : "N/A"
+  const safeOutcome = escapeXml(input.outcomeLabel.trim().slice(0, 24) || "COMPLETED")
+  const labelWidth = Math.max(136, Math.min(260, safeLabel.length * 11 + 36))
+  const labelX = 1136 - labelWidth
+
+  return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="qrbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0B0B0D"/>
+        <stop offset="100%" stop-color="#14120F"/>
+      </linearGradient>
+      <radialGradient id="qrglow" cx="15%" cy="15%" r="55%">
+        <stop offset="0%" stop-color="#D4B26A" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#D4B26A" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="qrgrid" width="48" height="48" patternUnits="userSpaceOnUse">
+        <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#FFFFFF" stroke-opacity="0.028" stroke-width="1"/>
+      </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#qrbg)"/>
+    <rect width="1200" height="630" fill="url(#qrgrid)"/>
+    <rect width="1200" height="630" fill="url(#qrglow)"/>
+    <rect x="24" y="24" width="1152" height="582" rx="22" fill="none" stroke="#D4B26A" stroke-opacity="0.32" stroke-width="1.2"/>
+
+    <rect x="${labelX}" y="68" width="${labelWidth}" height="38" rx="10" fill="#181611" stroke="#D4B26A" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="${labelX + labelWidth / 2}" y="92" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700" letter-spacing="1.6" fill="#D4B26A">${safeLabel}</text>
+
+    <text x="64" y="168" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="2.6" fill="#D4B26A">SPOILER-FREE QUEST RESULT</text>
+    <text x="64" y="216" font-family="DejaVu Serif, Georgia, serif" font-size="38" font-weight="600" fill="#F5F3EE">${displayHandle}</text>
+
+    <rect x="64" y="238" width="212" height="36" rx="9" fill="#17171C" stroke="#D4B26A" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="170" y="261" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700" letter-spacing="1.4" fill="#E5DFD2">${safeOutcome}</text>
+
+    <text x="64" y="334" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2" fill="#9E9B92">SIMULATED RETURN</text>
+    <text x="64" y="420" font-family="DejaVu Serif, Georgia, serif" font-size="82" font-weight="700" fill="${rColor}">${escapeXml(rText)}</text>
+    <text x="64" y="470" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="1.8" fill="#8E8B82">TICKER, DATE &amp; DIRECTION SEALED</text>
+
+    <rect x="576" y="176" width="560" height="320" rx="16" fill="#111115" stroke="#D4B26A" stroke-opacity="0.34" stroke-width="1.2"/>
+
+    <text x="612" y="222" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="2" fill="#9E9B92">COMPOSITE SCORE</text>
+    <text x="612" y="276" font-family="DejaVu Serif, Georgia, serif" font-size="54" font-weight="700" fill="#F5F3EE">${safeComposite}/100</text>
+
+    <rect x="976" y="216" width="124" height="58" rx="12" fill="#1C1912" stroke="#D4B26A" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="1038" y="238" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" letter-spacing="1.6" fill="#C8A862">GRADE</text>
+    <text x="1038" y="264" text-anchor="middle" font-family="DejaVu Serif, Georgia, serif" font-size="26" font-weight="700" fill="#D4B26A">${grade}</text>
+
+    <line x1="612" y1="308" x2="1100" y2="308" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
+
+    <text x="612" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.6" fill="#8E8B82">TRACK A · PROCESS</text>
+    <text x="612" y="380" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#F5F3EE">${safeProcess}/40</text>
+    <text x="612" y="406" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" fill="#D4B26A">MTF ${safeMtf}/3</text>
+
+    <text x="876" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.6" fill="#8E8B82">TRACK B · CALIBRATION</text>
+    <text x="876" y="380" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#D4B26A">BRIER ${escapeXml(brierText)}</text>
+    <text x="876" y="406" font-family="DejaVu Sans Mono, monospace" font-size="13" fill="#8E8B82">CONFIDENCE SCORE</text>
+
+    <rect x="612" y="434" width="488" height="40" rx="9" fill="#1C1912" stroke="#D4B26A" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="856" y="459" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" letter-spacing="1.5" fill="#D4B26A">PLAY THIS BLIND QUEST · BEAT THIS SCORE</text>
+
+    <line x1="64" y1="534" x2="1136" y2="534" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+    <text x="64" y="568" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="600" letter-spacing="1.8" fill="#E5DFD2">ARK.SRIKRESNA.TECH/Q</text>
+    <text x="1136" y="568" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2" fill="#8E8B82">BLIND MULTI-TIMEFRAME QUEST LEDGER</text>
+  </svg>`
+}
+
+export async function renderQuestTeaserOgPng(input: {
+  questLabel: string
+  title: string
+  difficulty: string
+  participantCount: number
+  sessionLabel: string
+}): Promise<Buffer> {
+  const svg = Buffer.from(renderQuestTeaserSvg(input))
+  const composites: OverlayOptions[] = []
+  const wm = await getWordmarkBuffer(48)
+  if (wm) {
+    composites.push({ input: wm, left: 64, top: 64 })
+  }
+  return sharp(svg)
+    .composite(composites)
+    .png({ compressionLevel: 6, palette: true, quality: 90 })
+    .toBuffer()
+}
+
+export async function renderQuestResultOgPng(input: {
+  questLabel: string
+  handle: string | null
+  simulatedR: number
+  processScore: number
+  compositeScore: number
+  timeframesCount: number
+  brierScore: number | null
+  outcomeLabel: string
+}): Promise<Buffer> {
+  const svg = Buffer.from(renderQuestResultSvg(input))
+  const composites: OverlayOptions[] = []
+  const wm = await getWordmarkBuffer(48)
+  if (wm) {
+    composites.push({ input: wm, left: 64, top: 64 })
+  }
+  return sharp(svg)
+    .composite(composites)
+    .png({ compressionLevel: 6, palette: true, quality: 90 })
+    .toBuffer()
+}
+
+export function buildQuestCrawlerPageHtml(input: {
+  webUrl: string
+  slug: string
+  questLabel: string
+  title: string
+  difficulty: string
+  participantCount: number
+  sessionLabel: string
+  result: {
+    attemptId: string
+    simulatedR: number
+    compositeScore: number
+    timeframesCount: number
+    outcomeLabel: string
+  } | null
+}): string {
+  const rawOrigin = input.webUrl.replace(/\/$/, "")
+  const origin = escapeXml(rawOrigin)
+  const encodedSlug = encodeURIComponent(input.slug)
+  const canonicalUrl = `${rawOrigin}/q/${encodedSlug}`
+  const pageUrl = input.result
+    ? `${rawOrigin}/q/${encodedSlug}?r=${encodeURIComponent(input.result.attemptId)}`
+    : canonicalUrl
+  const imageUrl = input.result
+    ? `${rawOrigin}/api/og/quest-result/${encodeURIComponent(input.result.attemptId)}.png`
+    : `${rawOrigin}/api/og/quest/${encodedSlug}.png`
+
+  const title = input.result
+    ? `${input.questLabel} · ${formatQuestR(input.result.simulatedR)} (${Math.round(input.result.compositeScore)}/100) | ΦARK`
+    : `${input.questLabel} · ${input.title} | ΦARK`
+
+  const desc = input.result
+    ? `${input.result.outcomeLabel} · MTF ${input.result.timeframesCount}/3 · Play this blind chart quest with zero spoilers.`
+    : `Blind Chart Quest · ${input.difficulty.toUpperCase()} · ${input.sessionLabel} · ${input.participantCount} traders`
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeXml(title)}</title>
+<meta name="description" content="${escapeXml(desc)}" />
+<meta name="theme-color" content="#0B0B0C" />
+<link rel="canonical" href="${escapeXml(canonicalUrl)}" />
+<link rel="icon" type="image/png" sizes="32x32" href="${origin}/brand/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="${origin}/brand/apple-touch-icon.png" />
+<meta property="og:site_name" content="ΦARK" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="${escapeXml(title)}" />
+<meta property="og:description" content="${escapeXml(desc)}" />
+<meta property="og:url" content="${escapeXml(pageUrl)}" />
+<meta property="og:image" content="${escapeXml(imageUrl)}" />
+<meta property="og:image:secure_url" content="${escapeXml(imageUrl)}" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="${escapeXml(title)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${escapeXml(title)}" />
+<meta name="twitter:description" content="${escapeXml(desc)}" />
+<meta name="twitter:image" content="${escapeXml(imageUrl)}" />
+</head>
+<body>
+<h1>${escapeXml(title)}</h1>
+<p>${escapeXml(desc)}</p>
+<p><a href="${escapeXml(canonicalUrl)}">Open ΦARK Blind Chart Quest</a></p>
+</body>
+</html>`
+}
+
+async function loadQuestForOg(rawSlug: string) {
+  const slug = rawSlug.replace(/\.png$/i, "").trim().toLowerCase()
+  return appRuntime.runPromise(
+    Effect.gen(function* () {
+      const config = yield* AppConfigService
+      if (!slug || slug.length > 120) {
+        return { found: false as const, slug, webUrl: config.webUrl }
+      }
+
+      const dbService = yield* DbService
+      const [scenario] = yield* dbService.query(
+        (db) =>
+          db
+            .select({
+              id: chartQuestScenarios.id,
+              slug: chartQuestScenarios.slug,
+              questNumber: chartQuestScenarios.questNumber,
+              kind: chartQuestScenarios.kind,
+              title: chartQuestScenarios.title,
+              difficulty: chartQuestScenarios.difficulty,
+              sessionLabel: sql<string>`COALESCE(${chartQuestScenarios.blindPayload}->>'sessionLabel', '')`
+            })
+            .from(chartQuestScenarios)
+            .where(
+              and(
+                eq(chartQuestScenarios.slug, slug),
+                eq(chartQuestScenarios.visibility, "public"),
+                inArray(chartQuestScenarios.status, ["published", "archived"])
+              )
+            )
+            .limit(1),
+        "ogGetPublicQuest"
+      )
+
+      if (!scenario) {
+        return { found: false as const, slug, webUrl: config.webUrl }
+      }
+
+      const [countRow] = yield* dbService.query(
+        (db) =>
+          db
+            .select({ total: sql<number>`count(*)::int` })
+            .from(chartQuestAttempts)
+            .where(eq(chartQuestAttempts.scenarioId, scenario.id)),
+        "ogGetQuestParticipantCount"
+      )
+
+      return {
+        found: true as const,
+        webUrl: config.webUrl,
+        slug: scenario.slug,
+        questLabel: formatQuestLabel(scenario.questNumber, scenario.kind),
+        title: scenario.title,
+        difficulty: scenario.difficulty,
+        participantCount: Number(countRow?.total ?? 0),
+        sessionLabel: scenario.sessionLabel || "ACTIVE SESSION"
+      }
+    })
+  )
+}
+
+async function loadQuestResultForOg(rawAttemptId: string) {
+  const attemptId = rawAttemptId.replace(/\.png$/i, "").trim()
+  return appRuntime.runPromise(
+    Effect.gen(function* () {
+      const config = yield* AppConfigService
+      if (!attemptId || attemptId.length > 128) {
+        return { found: false as const, attemptId, webUrl: config.webUrl }
+      }
+
+      const dbService = yield* DbService
+      const [row] = yield* dbService.query(
+        (db) =>
+          db
+            .select({
+              attemptId: chartQuestAttempts.id,
+              userId: chartQuestAttempts.userId,
+              simulatedR: chartQuestAttempts.simulatedR,
+              processScore: chartQuestAttempts.processScore,
+              compositeScore: chartQuestAttempts.compositeScore,
+              timeframesViewed: chartQuestAttempts.timeframesViewed,
+              brierScore: chartQuestAttempts.brierScore,
+              outcome: chartQuestAttempts.outcome,
+              slug: chartQuestScenarios.slug,
+              questNumber: chartQuestScenarios.questNumber,
+              kind: chartQuestScenarios.kind,
+              userName: users.name,
+              discordUsername: users.discordUsername,
+              telegramUsername: users.telegramUsername
+            })
+            .from(chartQuestAttempts)
+            .innerJoin(chartQuestScenarios, eq(chartQuestAttempts.scenarioId, chartQuestScenarios.id))
+            .leftJoin(users, eq(chartQuestAttempts.userId, users.id))
+            .where(
+              and(
+                eq(chartQuestAttempts.id, attemptId),
+                eq(chartQuestScenarios.visibility, "public"),
+                inArray(chartQuestScenarios.status, ["published", "archived"])
+              )
+            )
+            .limit(1),
+        "ogGetQuestResult"
+      )
+
+      if (!row) {
+        return { found: false as const, attemptId, webUrl: config.webUrl }
+      }
+
+      const handle = row.userId
+        ? row.discordUsername || row.telegramUsername || row.userName || null
+        : null
+      const timeframesCount = Array.isArray(row.timeframesViewed) ? row.timeframesViewed.length : 0
+
+      return {
+        found: true as const,
+        webUrl: config.webUrl,
+        attemptId: row.attemptId,
+        slug: row.slug,
+        questLabel: formatQuestLabel(row.questNumber, row.kind),
+        handle,
+        simulatedR: row.simulatedR,
+        processScore: row.processScore,
+        compositeScore: row.compositeScore,
+        timeframesCount,
+        brierScore: row.brierScore,
+        outcomeLabel: QUEST_OUTCOME_LABELS[row.outcome] ?? "COMPLETED"
+      }
+    })
+  )
+}
 
 export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" })
   .get(
@@ -800,6 +1292,128 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
     })
     },
     { params: ogUserIdParamSchema }
+  )
+  .get(
+    "/quest/:slug",
+    async ({ request, params }) => {
+      const cleanSlug = params.slug.replace(/\.png$/i, "").trim().toLowerCase()
+      const entry = await getOrRenderOgEntry(`q:${cleanSlug}`, async () => {
+        const data = await loadQuestForOg(cleanSlug)
+        if (!data.found) return null
+        return withOgRenderSlot(() =>
+          renderQuestTeaserOgPng({
+            questLabel: data.questLabel,
+            title: data.title,
+            difficulty: data.difficulty,
+            participantCount: data.participantCount,
+            sessionLabel: data.sessionLabel
+          })
+        )
+      })
+      return buildOgPngResponse(request, entry, "public, max-age=300, s-maxage=600")
+    },
+    { params: ogSlugParamSchema }
+  )
+  .get(
+    "/quest-result/:attemptId",
+    async ({ request, params }) => {
+      const cleanAttemptId = params.attemptId.replace(/\.png$/i, "").trim()
+      const entry = await getOrRenderOgEntry(`qr:${cleanAttemptId}`, async () => {
+        const data = await loadQuestResultForOg(cleanAttemptId)
+        if (!data.found) return null
+        return withOgRenderSlot(() =>
+          renderQuestResultOgPng({
+            questLabel: data.questLabel,
+            handle: data.handle,
+            simulatedR: data.simulatedR,
+            processScore: data.processScore,
+            compositeScore: data.compositeScore,
+            timeframesCount: data.timeframesCount,
+            brierScore: data.brierScore,
+            outcomeLabel: data.outcomeLabel
+          })
+        )
+      })
+      return buildOgPngResponse(request, entry, "public, max-age=300, s-maxage=600")
+    },
+    { params: ogAttemptIdParamSchema }
+  )
+  .get(
+    "/page/q/:slug",
+    async ({ params, query }) => {
+      const questData = await loadQuestForOg(params.slug)
+      const origin = escapeXml(questData.webUrl.replace(/\/$/, ""))
+
+      if (!questData.found) {
+        const html = `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>ΦARK | Daily Chart Quest</title>
+<meta name="description" content="Blind Multi-Timeframe Chart Quest on ΦARK." />
+<meta property="og:site_name" content="ΦARK" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="ΦARK | Daily Chart Quest" />
+<meta property="og:description" content="Blind Multi-Timeframe Chart Quest on ΦARK." />
+<meta property="og:image" content="${origin}/brand/og-banner.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:url" content="${origin}/q" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="${origin}/brand/og-banner.png" />
+</head>
+<body>ΦARK Daily Chart Quest</body>
+</html>`
+        return new Response(html, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=120"
+          }
+        })
+      }
+
+      const rawAttemptId = typeof query.r === "string" ? query.r.trim() : ""
+      let matchedResult: {
+        attemptId: string
+        simulatedR: number
+        compositeScore: number
+        timeframesCount: number
+        outcomeLabel: string
+      } | null = null
+
+      if (rawAttemptId && rawAttemptId.length <= 128) {
+        const loadedResult = await loadQuestResultForOg(rawAttemptId)
+        if (loadedResult.found && loadedResult.slug === questData.slug) {
+          matchedResult = {
+            attemptId: loadedResult.attemptId,
+            simulatedR: loadedResult.simulatedR,
+            compositeScore: loadedResult.compositeScore,
+            timeframesCount: loadedResult.timeframesCount,
+            outcomeLabel: loadedResult.outcomeLabel
+          }
+        }
+      }
+
+      const html = buildQuestCrawlerPageHtml({
+        webUrl: questData.webUrl,
+        slug: questData.slug,
+        questLabel: questData.questLabel,
+        title: questData.title,
+        difficulty: questData.difficulty,
+        participantCount: questData.participantCount,
+        sessionLabel: questData.sessionLabel,
+        result: matchedResult
+      })
+
+      return new Response(html, {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=180"
+        }
+      })
+    },
+    { params: ogSlugParamSchema }
   )
 
 async function loadPerformanceForOg(rawIdentifier: string, period: "weekly" | "monthly") {
