@@ -282,7 +282,9 @@ function buildRevealForAttempt(attempt: QuestAttemptRecord, scenario: QuestScena
 
 function defaultLoadEmbedShellHtml(webUrl: string): Promise<string> {
   const distPath = process.env.WEB_DIST_INDEX_PATH?.trim()
-  const cacheKey = distPath ? `file:${distPath}` : `url:${webUrl}`
+  const internalUrl = process.env.WEB_INTERNAL_URL?.trim()
+  const fetchBaseUrl = internalUrl || webUrl
+  const cacheKey = distPath ? `file:${distPath}` : `url:${fetchBaseUrl}`
   const now = Date.now()
   if (
     cachedEmbedHtml &&
@@ -294,7 +296,7 @@ function defaultLoadEmbedShellHtml(webUrl: string): Promise<string> {
 
   const loader = distPath
     ? readFile(distPath, "utf8")
-    : fetch(`${webUrl.replace(/\/+$/, "")}/`, {
+    : fetch(`${fetchBaseUrl.replace(/\/+$/, "")}/`, {
         headers: { accept: "text/html" },
         signal: AbortSignal.timeout(5_000)
       }).then(async (res) => {

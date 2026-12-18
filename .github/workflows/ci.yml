@@ -22,7 +22,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Run all test suites
-        run: bun test packages/shared/src apps/api/src apps/bot/src apps/docs/scripts apps/terminal/src apps/web/src/pages/journalFormState.test.ts
+        run: bun test packages/shared/src packages/db/src/questSchema.test.ts apps/api/src apps/bot/src apps/docs/scripts apps/terminal/src apps/web/src/pages/journalFormState.test.ts apps/web/src/components/quest/questFlowState.test.ts
 
       - name: Typecheck packages and apps
         run: |
