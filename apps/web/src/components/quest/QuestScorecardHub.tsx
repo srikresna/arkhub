@@ -562,6 +562,7 @@ export function QuestScorecardHub({
             value={hubTab}
             onChange={setHubTab}
             ariaLabel="Quest hub tabs"
+            silent={mode === "embed"}
             options={[
               { value: "cohort", label: dict.tabCohort },
               {

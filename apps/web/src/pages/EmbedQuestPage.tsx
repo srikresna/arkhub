@@ -104,7 +104,7 @@ export function EmbedQuestPage() {
       <div className="mx-auto w-full max-w-[540px] space-y-3 px-3 py-3">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
           <div className="flex items-center gap-2">
-            <BrandMark variant="mark" className="h-5 w-5 shrink-0" />
+            <BrandMark variant="mark" theme={theme} className="h-5 w-5 shrink-0" />
             <span className="font-mono-num text-[11px] font-semibold tracking-[0.1em] text-[var(--accent-phi)] uppercase">
               ΦARK Daily Quest
             </span>

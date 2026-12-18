@@ -105,7 +105,7 @@ export function TmaQuestPage() {
             <TelegramLogo size={24} weight="fill" aria-hidden="true" />
           </div>
           <div className="mt-4 flex justify-center">
-            <BrandMark variant="wordmark" className="h-5 w-auto" />
+            <BrandMark variant="wordmark" theme={theme} className="h-5 w-auto" />
           </div>
           <h1 className="phark-heading-sans mt-4 text-lg font-semibold text-[var(--ink-primary)]">
             {isId ? "Buka di Telegram Mini App" : "Open Inside Telegram Mini App"}

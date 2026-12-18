@@ -116,6 +116,7 @@ export function QuestPlayWorkspace({
   const viewedSlugRef = useRef<string | null>(null)
   const startedSlugRef = useRef<string | null>(null)
   const initializedScenarioIdRef = useRef<string | null>(null)
+  const revealedAttemptIdRef = useRef<string | null>(null)
 
   const detailQuery = useQuery({
     queryKey: ["quest-detail", mode, slug, isAuthenticated],
@@ -132,6 +133,7 @@ export function QuestPlayWorkspace({
     setSubmitError(null)
     setDraft(null)
     initializedScenarioIdRef.current = null
+    revealedAttemptIdRef.current = null
     setTfState(createInitialTfDwellState("htf", Date.now()))
   }, [slug])
 
@@ -166,12 +168,16 @@ export function QuestPlayWorkspace({
       playbookTag: "",
       invalidationNote: ""
     })
-    if (detail.hasAttempted && detail.reveal) {
-      setTfState((prev) => ({ ...prev, activeTf: "ltf" }))
-      setReplayIndex(detail.reveal.futureLtfBars.length)
-      setJustSubmitted(false)
-    }
   }, [detail])
+
+  useEffect(() => {
+    if (!detail?.hasAttempted || !detail.attempt || !detail.reveal || localSubmit) return
+    if (revealedAttemptIdRef.current === detail.attempt.id) return
+    revealedAttemptIdRef.current = detail.attempt.id
+    setTfState((prev) => ({ ...prev, activeTf: "ltf" }))
+    setReplayIndex(detail.reveal.futureLtfBars.length)
+    setJustSubmitted(false)
+  }, [detail, localSubmit])
 
   useEffect(() => {
     if (hasAttempt || !detail) return
@@ -276,10 +282,14 @@ export function QuestPlayWorkspace({
     },
     onSuccess: (res) => {
       setSubmitError(null)
+      revealedAttemptIdRef.current = res.attempt.id
       setLocalSubmit(res)
       setJustSubmitted(true)
       setReplayIndex(0)
       setTfState((prev) => ({ ...prev, activeTf: "ltf" }))
+      if (isAuthenticated || mode === "tma") {
+        queryClient.invalidateQueries({ queryKey: ["quest-detail", mode, slug] })
+      }
       queryClient.invalidateQueries({ queryKey: ["quest-stats", mode, slug] })
       queryClient.invalidateQueries({ queryKey: ["quest-debrief", mode, slug] })
       onSubmitted?.(res)
@@ -532,6 +542,7 @@ export function QuestPlayWorkspace({
           />
 
           <ReplayRevealControls
+            key={activeAttempt.id}
             futureLtfBars={activeReveal.futureLtfBars}
             replayIndex={replayIndex}
             onReplayIndexChange={setReplayIndex}
@@ -544,6 +555,7 @@ export function QuestPlayWorkspace({
           />
 
           <QuestScorecardHub
+            key={activeAttempt.id}
             quest={quest}
             attempt={activeAttempt}
             unmask={activeReveal.unmask}

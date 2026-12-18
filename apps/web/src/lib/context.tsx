@@ -146,3 +146,8 @@ export function useApp() {
   }
   return ctx
 }
+
+export function useOptionalTheme(): ThemeMode | null {
+  const ctx = useContext(AppContext)
+  return ctx?.theme ?? null
+}

@@ -9,7 +9,7 @@ import {
   Sword
 } from "@phosphor-icons/react"
 import { api, ApiError } from "../lib/api"
-import { questsApi } from "../lib/api/quests"
+import { questsApi, type QuestSubmitResponse } from "../lib/api/quests"
 import { useApp } from "../lib/context"
 import { BrandMark } from "../components/BrandMark"
 import { AnimatedThemeToggler } from "../components/magic/MagicPrimitives"
@@ -58,6 +58,7 @@ export function PublicQuestPage() {
   const utmSource = searchParams.get("utm_source")?.trim() || null
 
   const [claiming, setClaiming] = useState(false)
+  const [submittedGuestToken, setSubmittedGuestToken] = useState<string | null>(null)
   const claimedTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -152,15 +153,26 @@ export function PublicQuestPage() {
     [navigate, returnTo]
   )
 
-  const handleSubmitted = useCallback(() => {
-    if (!me) return
-    queryClient.invalidateQueries({ queryKey: ["gamification"] })
-    queryClient.invalidateQueries({ queryKey: ["notifications"] })
-    queryClient.invalidateQueries({ queryKey: ["quests-public"] })
-    queryClient.invalidateQueries({ queryKey: ["quest-calibration"] })
-  }, [me, queryClient])
+  const handleSubmitted = useCallback(
+    (res: QuestSubmitResponse) => {
+      if (!me) {
+        if (res.guestClaimToken) {
+          writeStoredPendingClaim(res.guestClaimToken)
+          setSubmittedGuestToken(res.guestClaimToken)
+        }
+        return
+      }
+      queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      queryClient.invalidateQueries({ queryKey: ["quests-public"] })
+      queryClient.invalidateQueries({ queryKey: ["quest-calibration"] })
+    },
+    [me, queryClient]
+  )
 
-  const pendingGuestToken = !me ? (urlClaimToken ?? readStoredPendingClaim()) : null
+  const pendingGuestToken = !me
+    ? (urlClaimToken ?? submittedGuestToken ?? readStoredPendingClaim())
+    : null
 
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">

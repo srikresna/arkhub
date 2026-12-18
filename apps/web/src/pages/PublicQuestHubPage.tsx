@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import {
   ArrowRight,
@@ -162,6 +162,7 @@ function QuestSummaryCard({
 }
 
 export function PublicQuestHubPage() {
+  const navigate = useNavigate()
   const { me, locale, setLocale, theme, toggleTheme, t } = useApp()
   const isId = locale === "id"
 
@@ -337,20 +338,23 @@ export function PublicQuestHubPage() {
                           </span>
                         </div>
                       ) : null}
-                      <Link to={`/q/${encodeURIComponent(data.daily.slug)}`}>
-                        <ShimmerButton type="button" size="lg" className="w-full sm:w-auto">
-                          <span>
-                            {data.daily.userCompleted
-                              ? isId
-                                ? "Buka Scorecard & Debrief"
-                                : "Open Scorecard & Debrief"
-                              : isId
-                                ? "Mulai Daily Quest"
-                                : "Play Today's Quest"}
-                          </span>
-                          <ArrowRight size={15} aria-hidden="true" />
-                        </ShimmerButton>
-                      </Link>
+                      <ShimmerButton
+                        type="button"
+                        size="lg"
+                        onClick={() => navigate(`/q/${encodeURIComponent(data.daily!.slug)}`)}
+                        className="w-full sm:w-auto"
+                      >
+                        <span>
+                          {data.daily.userCompleted
+                            ? isId
+                              ? "Buka Scorecard & Debrief"
+                              : "Open Scorecard & Debrief"
+                            : isId
+                              ? "Mulai Daily Quest"
+                              : "Play Today's Quest"}
+                        </span>
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </ShimmerButton>
                     </div>
                   </div>
                 </div>

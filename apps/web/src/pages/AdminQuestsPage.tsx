@@ -105,6 +105,27 @@ function slugifyQuest(raw: string): string {
     .slice(0, 80)
 }
 
+function sanitizeSlugInput(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .slice(0, 80)
+}
+
+function parseDatetimeLocalUtcIso(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const hasSeconds = /T\d{2}:\d{2}:\d{2}/.test(trimmed)
+  const candidate = trimmed.endsWith("Z")
+    ? trimmed
+    : hasSeconds
+      ? `${trimmed}Z`
+      : `${trimmed}:00Z`
+  const dt = new Date(candidate)
+  if (Number.isNaN(dt.getTime())) return null
+  return dt.toISOString()
+}
+
 function isoToDatetimeLocal(raw: string | null): string {
   if (!raw) return ""
   const dt = new Date(raw)
@@ -282,6 +303,7 @@ export function AdminQuestsPage() {
   const allQuestsQuery = useQuery({
     queryKey: ["admin", "quests", "all"],
     queryFn: () => questsApi.admin.listQuests(),
+    enabled: activeTab === "funnel",
     staleTime: 20_000
   })
 
@@ -369,19 +391,22 @@ export function AdminQuestsPage() {
 
   const createBuildMutation = useMutation({
     mutationFn: () => {
-      const parsedDate = buildForm.cutoffUtcLocal
-        ? new Date(`${buildForm.cutoffUtcLocal}:00Z`)
-        : null
-      if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
-        throw new Error(isId ? "Masukkan tanggal & jam cutoff UTC yang valid." : "Enter a valid UTC cutoff date & time.")
+      const cutoffUtcIso = parseDatetimeLocalUtcIso(buildForm.cutoffUtcLocal)
+      if (!cutoffUtcIso) {
+        throw new Error(
+          isId
+            ? "Masukkan tanggal & jam cutoff UTC yang valid."
+            : "Enter a valid UTC cutoff date & time."
+        )
       }
+      const cleanSlug = slugifyQuest(buildForm.slug)
       const horizon = Number(buildForm.horizonMinutes)
       return questsApi.admin.createBuildRequest({
         symbol: buildForm.symbol.trim().toUpperCase(),
-        cutoffUtc: parsedDate.toISOString(),
+        cutoffUtc: cutoffUtcIso,
         horizonMinutes: Number.isInteger(horizon) ? horizon : 240,
         title: buildForm.title.trim(),
-        slug: buildForm.slug.trim().toLowerCase(),
+        slug: cleanSlug,
         kind: buildForm.kind,
         mentorNote: buildForm.mentorNote.trim() || null
       })
@@ -416,15 +441,23 @@ export function AdminQuestsPage() {
   const handleSaveEdit = (e: FormEvent) => {
     e.preventDefault()
     if (!inspectQuestId || !editForm) return
-    const closesAtIso = editForm.closesAt
-      ? new Date(`${editForm.closesAt}:00Z`).toISOString()
-      : null
+    let closesAtIso: string | null = null
+    if (editForm.closesAt.trim().length > 0) {
+      closesAtIso = parseDatetimeLocalUtcIso(editForm.closesAt)
+      if (!closesAtIso) {
+        notify(
+          isId ? "Format Closes At (UTC) tidak valid." : "Invalid Closes At (UTC) timestamp.",
+          "error"
+        )
+        return
+      }
+    }
     updateMutation.mutate(
       {
         id: inspectQuestId,
         patch: {
           title: editForm.title.trim(),
-          slug: editForm.slug.trim().toLowerCase(),
+          slug: slugifyQuest(editForm.slug),
           status: editForm.status,
           visibility: editForm.visibility,
           difficulty: editForm.difficulty,
@@ -816,7 +849,10 @@ export function AdminQuestsPage() {
                     required
                     value={buildForm.slug}
                     onChange={(e) =>
-                      setBuildForm((p) => ({ ...p, slug: slugifyQuest(e.target.value) }))
+                      setBuildForm((p) => ({ ...p, slug: sanitizeSlugInput(e.target.value) }))
+                    }
+                    onBlur={() =>
+                      setBuildForm((p) => ({ ...p, slug: slugifyQuest(p.slug) }))
                     }
                     placeholder="ny-open-sweep-cpi"
                   />
@@ -1011,7 +1047,19 @@ export function AdminQuestsPage() {
             </p>
           </div>
 
-          {detailQuery.isLoading || !detailQuery.data || !editForm ? (
+          {detailQuery.isLoading ? (
+            <SkeletonRows rows={5} label={t.common.loading} />
+          ) : detailQuery.isError ? (
+            <ErrorState
+              message={
+                detailQuery.error instanceof ApiError
+                  ? detailQuery.error.message
+                  : t.common.errorGeneric
+              }
+              onRetry={() => detailQuery.refetch()}
+              retryLabel={t.common.retry}
+            />
+          ) : !detailQuery.data || !editForm ? (
             <SkeletonRows rows={5} label={t.common.loading} />
           ) : (
             <div className="space-y-5">
@@ -1057,7 +1105,12 @@ export function AdminQuestsPage() {
                       required
                       value={editForm.slug}
                       onChange={(e) =>
-                        setEditForm((p) => (p ? { ...p, slug: slugifyQuest(e.target.value) } : p))
+                        setEditForm((p) =>
+                          p ? { ...p, slug: sanitizeSlugInput(e.target.value) } : p
+                        )
+                      }
+                      onBlur={() =>
+                        setEditForm((p) => (p ? { ...p, slug: slugifyQuest(p.slug) } : p))
                       }
                     />
                   </Field>

@@ -485,12 +485,14 @@ export function UnderlineTabs<T extends string>({
   onChange,
   options,
   ariaLabel,
+  silent = false,
   className
 }: {
   value: T
   onChange: (next: T) => void
   options: { value: T; label: string; prefix?: string }[]
   ariaLabel?: string
+  silent?: boolean
   className?: string
 }) {
   const reduced = useReducedMotion()
@@ -569,7 +571,7 @@ export function UnderlineTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => {
-              if (opt.value !== value) playSound("tick")
+              if (!silent && opt.value !== value) playSound("tick")
               onChange(opt.value)
             }}
             className={cn(
