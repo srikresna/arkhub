@@ -11,6 +11,8 @@ import {
   type QuestAction,
   type QuestOrderType,
   type QuestSourceSurface,
+  type QuestStatus,
+  type QuestVisibility,
   type SniperTicketInput
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
@@ -38,11 +40,11 @@ import {
   type QuestAttemptRecord,
   type QuestRepository,
   type QuestScenarioEmbedPolicy,
+  type QuestScenarioMeta,
   type QuestScenarioRecord
 } from "../services/questService"
 
 const EMBED_CACHE_TTL_MS = 60_000
-const MAX_EMBED_POLICY_CACHE = 500
 const GUEST_HOURLY_CAP = 3
 const ALLOWED_FUNNEL_EVENTS = new Set(["view", "start", "register_converted"])
 const ALLOWED_SOURCE_SURFACES = new Set<QuestSourceSurface>([
@@ -59,11 +61,86 @@ interface CachedHtmlEntry {
 }
 
 let cachedEmbedHtml: CachedHtmlEntry | null = null
-let embedCacheGeneration = 0
 
 export function clearEmbedShellCache(): void {
   cachedEmbedHtml = null
-  embedCacheGeneration += 1
+}
+
+function isScenarioClosedForOfficial(
+  scenario: { status: QuestStatus; closesAt: Date | null } | null | undefined,
+  now: Date
+): boolean {
+  if (!scenario) return true
+  if (scenario.status === "archived") return true
+  return Boolean(scenario.closesAt && now.getTime() > new Date(scenario.closesAt).getTime())
+}
+
+function canUseQueryAttemptId(
+  byId: QuestAttemptRecord | null,
+  scenario: { id: string; visibility: QuestVisibility },
+  callerUserId: string | null
+): byId is QuestAttemptRecord {
+  if (!byId || byId.scenarioId !== scenario.id) return false
+  if (byId.userId === null) {
+    return scenario.visibility === "public"
+  }
+  return callerUserId !== null && byId.userId === callerUserId
+}
+
+async function loadScenarioMetaBySlug(
+  repo: QuestRepository,
+  slug: string
+): Promise<QuestScenarioMeta | null> {
+  if (repo.findScenarioMetaBySlug) {
+    return repo.findScenarioMetaBySlug(slug)
+  }
+  const full = await repo.findScenarioBySlug(slug)
+  if (!full) return null
+  return {
+    id: full.id,
+    slug: full.slug,
+    questNumber: full.questNumber,
+    kind: full.kind,
+    status: full.status,
+    visibility: full.visibility,
+    embedEnabled: full.embedEnabled,
+    embedAllowedOrigins: full.embedAllowedOrigins,
+    title: full.title,
+    difficulty: full.difficulty,
+    activeDateKey: full.activeDateKey,
+    publishedAt: full.publishedAt,
+    closesAt: full.closesAt,
+    createdAt: full.createdAt,
+    updatedAt: full.updatedAt
+  }
+}
+
+async function loadScenarioMetaById(
+  repo: QuestRepository,
+  id: string
+): Promise<QuestScenarioMeta | null> {
+  if (repo.findScenarioMetaById) {
+    return repo.findScenarioMetaById(id)
+  }
+  const full = await repo.findScenarioById(id)
+  if (!full) return null
+  return {
+    id: full.id,
+    slug: full.slug,
+    questNumber: full.questNumber,
+    kind: full.kind,
+    status: full.status,
+    visibility: full.visibility,
+    embedEnabled: full.embedEnabled,
+    embedAllowedOrigins: full.embedAllowedOrigins,
+    title: full.title,
+    difficulty: full.difficulty,
+    activeDateKey: full.activeDateKey,
+    publishedAt: full.publishedAt,
+    closesAt: full.closesAt,
+    createdAt: full.createdAt,
+    updatedAt: full.updatedAt
+  }
 }
 
 export interface QuestCaller {
@@ -234,10 +311,6 @@ async function resolveDefaultRuntimeDeps() {
 }
 
 export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
-  const policyCache = new Map<
-    string,
-    { policy: QuestScenarioEmbedPolicy | null; cachedAtMs: number; generation: number }
-  >()
   let cachedDefaultRepo: QuestRepository | null = null
 
   async function getRuntimeContext() {
@@ -513,7 +586,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
       >()
 
       const recentAttempts = recentRows.map(({ attempt, scenario }) => {
-        const regimeTag = scenario.sealedPayload.regimeTag
+        const regimeTag = scenario.regimeTag
         const bucket = regimeBuckets.get(regimeTag) ?? {
           count: 0,
           rSum: 0,
@@ -536,10 +609,10 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
           title: scenario.title,
           kind: scenario.kind,
           activeDateKey: scenario.activeDateKey,
-          symbol: scenario.sealedPayload.symbol,
-          assetClass: scenario.sealedPayload.assetClass,
+          symbol: scenario.symbol,
+          assetClass: scenario.assetClass,
           regimeTag,
-          optimalRegime: scenario.sealedPayload.optimalRegime
+          optimalRegime: scenario.optimalRegime
         }
       })
 
@@ -623,14 +696,12 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
       }
 
       const [scenario, isCuratorSpoiled] = await Promise.all([
-        repo.findScenarioById(existingAttempt.scenarioId),
+        loadScenarioMetaById(repo, existingAttempt.scenarioId),
         repo.hasCuratorViewedScenario(existingAttempt.scenarioId, sessionUser.userId)
       ])
-      const isClosed = Boolean(
-        scenario?.closesAt && now.getTime() > new Date(scenario.closesAt).getTime()
-      )
+      const isClosed = isScenarioClosedForOfficial(scenario, now)
       const isVerifiedOfficial = !isCuratorSpoiled && !isClosed
-      const nextQuestPhiPoints = isCuratorSpoiled ? 0 : existingAttempt.questPhiPoints
+      const nextQuestPhiPoints = isVerifiedOfficial ? existingAttempt.questPhiPoints : 0
 
       let claimed: QuestAttemptRecord | null = null
       try {
@@ -904,7 +975,6 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         const ipHash = hashClientIp(clientIp, secret)
         const now = new Date()
 
-        let isFirstGuestForIp = false
         if (caller.userId) {
           const existing = await repo.findUserAttemptForScenario(caller.userId, scenario.id)
           if (existing) {
@@ -922,20 +992,6 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
             set.status = 403
             return { error: "Turnstile verification failed", code: "TurnstileFailed" }
           }
-
-          const oneHourAgo = new Date(now.getTime() - 3_600_000)
-          const [hourlyIpCount, totalIpCount] = await Promise.all([
-            repo.countIpAttemptsForScenario(scenario.id, ipHash, oneHourAgo),
-            repo.countIpAttemptsForScenario(scenario.id, ipHash)
-          ])
-          if (hourlyIpCount >= GUEST_HOURLY_CAP) {
-            set.status = 429
-            return {
-              error: "Too many guest attempts for this quest",
-              code: "RateLimited"
-            }
-          }
-          isFirstGuestForIp = totalIpCount === 0
         }
 
         const evaluation = evaluateQuestAttempt(
@@ -946,83 +1002,113 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         const isCuratorSpoiled = caller.userId
           ? await repo.hasCuratorViewedScenario(scenario.id, caller.userId)
           : false
-        const isClosedForOfficialLeaderboard = Boolean(
-          scenario.closesAt && now.getTime() > new Date(scenario.closesAt).getTime()
-        )
+        const isClosedForOfficialLeaderboard = isScenarioClosedForOfficial(scenario, now)
         const isVerifiedOfficial = Boolean(
           caller.userId && !isCuratorSpoiled && !isClosedForOfficialLeaderboard
         )
-        const persistedQuestPhiPoints = isCuratorSpoiled ? 0 : evaluation.questPhiPoints
+        const persistedQuestPhiPoints = caller.userId
+          ? isVerifiedOfficial
+            ? evaluation.questPhiPoints
+            : 0
+          : isClosedForOfficialLeaderboard
+            ? 0
+            : evaluation.questPhiPoints
 
         const attemptId = crypto.randomUUID()
-        let guestClaimToken: string | null = null
-        let guestClaimTokenHash: string | null = null
-        let guestClaimExpiresAt: Date | null = null
-
-        if (!caller.userId && isFirstGuestForIp) {
-          const issuedAtMs = now.getTime()
-          guestClaimToken = signGuestClaimToken(
-            { attemptId, scenarioId: scenario.id, issuedAtMs },
-            secret
-          )
-          guestClaimTokenHash = hashTokenSha256(guestClaimToken)
-          guestClaimExpiresAt = new Date(issuedAtMs + GUEST_CLAIM_TTL_MS)
-        }
-
         const embedHost = sanitizeEmbedHost(rawBody.embedHost)
         const utmSource = sanitizeShortText(rawBody.utmSource, 64)
+        let guestClaimToken: string | null = null
+
+        const buildAttemptRecord = (
+          tokenHash: string | null,
+          expiresAt: Date | null
+        ): QuestAttemptRecord => ({
+          id: attemptId,
+          scenarioId: scenario.id,
+          userId: caller.userId,
+          ipHash,
+          guestClaimTokenHash: tokenHash,
+          guestClaimExpiresAt: expiresAt,
+          claimedAt: null,
+          isVerifiedOfficial,
+          sourceSurface,
+          embedHost,
+          action: ticket.action,
+          orderType: ticket.action === "no_trade" ? null : (ticket.orderType ?? null),
+          entryPriceRebased:
+            ticket.action === "no_trade"
+              ? null
+              : ticket.orderType === "limit"
+                ? (ticket.entryPriceRebased ?? null)
+                : evaluation.fillPriceRebased,
+          slPriceRebased:
+            ticket.action === "no_trade" ? null : (ticket.slPriceRebased ?? null),
+          tpPriceRebased:
+            ticket.action === "no_trade" ? null : (ticket.tpPriceRebased ?? null),
+          plannedRr: evaluation.plannedRr,
+          confidencePct: ticket.confidencePct,
+          playbookTag: ticket.playbookTag ?? null,
+          invalidationNote: ticket.invalidationNote ?? null,
+          timeframesViewed: ticket.timeframesViewed,
+          outcome: evaluation.outcome,
+          simulatedR: evaluation.simulatedR,
+          maeR: evaluation.maeR,
+          mfeR: evaluation.mfeR,
+          brierScore: evaluation.brierScore,
+          processScore: evaluation.processScore,
+          calibrationScore: evaluation.calibrationScore,
+          outcomeScore: evaluation.outcomeScore,
+          compositeScore: evaluation.compositeScore,
+          questPhiPoints: persistedQuestPhiPoints,
+          createdAt: now
+        })
 
         let saved: QuestAttemptRecord
-        try {
-          saved = await repo.insertAttempt({
-            id: attemptId,
+        if (caller.userId) {
+          try {
+            saved = await repo.insertAttempt(buildAttemptRecord(null, null))
+          } catch (err) {
+            if (isPgUniqueViolation(err)) {
+              set.status = 409
+              return {
+                error: "You have already submitted an attempt for this quest",
+                code: "ConflictError"
+              }
+            }
+            throw err
+          }
+        } else {
+          const oneHourAgo = new Date(now.getTime() - 3_600_000)
+          const lockedResult = await repo.insertGuestAttemptLocked({
             scenarioId: scenario.id,
-            userId: caller.userId,
             ipHash,
-            guestClaimTokenHash,
-            guestClaimExpiresAt,
-            claimedAt: null,
-            isVerifiedOfficial,
-            sourceSurface,
-            embedHost,
-            action: ticket.action,
-            orderType: ticket.action === "no_trade" ? null : (ticket.orderType ?? null),
-            entryPriceRebased:
-              ticket.action === "no_trade"
-                ? null
-                : ticket.orderType === "limit"
-                  ? (ticket.entryPriceRebased ?? null)
-                  : evaluation.fillPriceRebased,
-            slPriceRebased:
-              ticket.action === "no_trade" ? null : (ticket.slPriceRebased ?? null),
-            tpPriceRebased:
-              ticket.action === "no_trade" ? null : (ticket.tpPriceRebased ?? null),
-            plannedRr: evaluation.plannedRr,
-            confidencePct: ticket.confidencePct,
-            playbookTag: ticket.playbookTag ?? null,
-            invalidationNote: ticket.invalidationNote ?? null,
-            timeframesViewed: ticket.timeframesViewed,
-            outcome: evaluation.outcome,
-            simulatedR: evaluation.simulatedR,
-            maeR: evaluation.maeR,
-            mfeR: evaluation.mfeR,
-            brierScore: evaluation.brierScore,
-            processScore: evaluation.processScore,
-            calibrationScore: evaluation.calibrationScore,
-            outcomeScore: evaluation.outcomeScore,
-            compositeScore: evaluation.compositeScore,
-            questPhiPoints: persistedQuestPhiPoints,
-            createdAt: now
+            hourlyCap: GUEST_HOURLY_CAP,
+            oneHourAgo,
+            buildRecord: (isFirstGuestForIp) => {
+              if (!isFirstGuestForIp) {
+                guestClaimToken = null
+                return buildAttemptRecord(null, null)
+              }
+              const issuedAtMs = now.getTime()
+              const rawToken = signGuestClaimToken(
+                { attemptId, scenarioId: scenario.id, issuedAtMs },
+                secret
+              )
+              guestClaimToken = rawToken
+              return buildAttemptRecord(
+                hashTokenSha256(rawToken),
+                new Date(issuedAtMs + GUEST_CLAIM_TTL_MS)
+              )
+            }
           })
-        } catch (err) {
-          if (isPgUniqueViolation(err)) {
-            set.status = 409
+          if (!lockedResult.ok) {
+            set.status = 429
             return {
-              error: "You have already submitted an attempt for this quest",
-              code: "ConflictError"
+              error: "Too many guest attempts for this quest",
+              code: "RateLimited"
             }
           }
-          throw err
+          saved = lockedResult.record
         }
 
         await repo.insertFunnelEvent({
@@ -1078,7 +1164,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
 
         const { repo, telegramBotToken } = await getRuntimeContext()
-        const scenario = await repo.findScenarioBySlug(params.slug)
+        const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
           return { error: "Quest not found", code: "NotFoundError" }
@@ -1096,7 +1182,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
         if (!callerAttempt && query.attemptId) {
           const byId = await repo.findAttemptById(query.attemptId)
-          if (byId && byId.scenarioId === scenario.id) {
+          if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
             callerAttempt = byId
           }
         }
@@ -1153,13 +1239,18 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
 
         const { repo, telegramBotToken } = await getRuntimeContext()
-        const scenario = await repo.findScenarioBySlug(params.slug)
+        const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
           return { error: "Quest not found", code: "NotFoundError" }
         }
 
         const caller = await resolveCaller(request.headers, repo, telegramBotToken)
+        if (scenario.visibility === "member_only" && !caller.userId) {
+          set.status = 401
+          return { error: "Member authentication required", code: "UnauthorizedError" }
+        }
+
         let hasAttempt = false
         if (caller.userId) {
           const userAttempt = await repo.findUserAttemptForScenario(caller.userId, scenario.id)
@@ -1167,7 +1258,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
         if (!hasAttempt && query.attemptId) {
           const byId = await repo.findAttemptById(query.attemptId)
-          if (byId && byId.scenarioId === scenario.id) {
+          if (canUseQueryAttemptId(byId, scenario, caller.userId)) {
             hasAttempt = true
           }
         }
@@ -1201,7 +1292,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
 
         const { repo, telegramBotToken } = await getRuntimeContext()
-        const scenario = await repo.findScenarioBySlug(params.slug)
+        const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
           return { error: "Quest not found", code: "NotFoundError" }
@@ -1258,7 +1349,7 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
 
         const { repo } = await getRuntimeContext()
-        const scenario = await repo.findScenarioBySlug(params.slug)
+        const scenario = await loadScenarioMetaBySlug(repo, params.slug)
         if (!scenario) {
           set.status = 404
           return { error: "Quest not found", code: "NotFoundError" }
@@ -1317,41 +1408,21 @@ export function createQuestRoutes(options: CreateQuestRoutesOptions = {}) {
         }
 
         const { repo, webUrl } = await getRuntimeContext()
-        const now = Date.now()
-        const cached = policyCache.get(params.slug)
         let scenarioPolicy: QuestScenarioEmbedPolicy | null = null
-
-        if (
-          cached &&
-          cached.generation === embedCacheGeneration &&
-          now - cached.cachedAtMs < EMBED_CACHE_TTL_MS
-        ) {
-          scenarioPolicy = cached.policy
+        if (repo.findScenarioEmbedPolicyBySlug) {
+          scenarioPolicy = await repo.findScenarioEmbedPolicyBySlug(params.slug)
         } else {
-          if (repo.findScenarioEmbedPolicyBySlug) {
-            scenarioPolicy = await repo.findScenarioEmbedPolicyBySlug(params.slug)
-          } else {
-            const full = await repo.findScenarioBySlug(params.slug)
-            scenarioPolicy = full
-              ? {
-                  id: full.id,
-                  slug: full.slug,
-                  status: full.status,
-                  visibility: full.visibility,
-                  embedEnabled: full.embedEnabled,
-                  embedAllowedOrigins: full.embedAllowedOrigins
-                }
-              : null
-          }
-          if (policyCache.size >= MAX_EMBED_POLICY_CACHE) {
-            const oldestKey = policyCache.keys().next().value
-            if (oldestKey !== undefined) policyCache.delete(oldestKey)
-          }
-          policyCache.set(params.slug, {
-            policy: scenarioPolicy,
-            cachedAtMs: now,
-            generation: embedCacheGeneration
-          })
+          const meta = await loadScenarioMetaBySlug(repo, params.slug)
+          scenarioPolicy = meta
+            ? {
+                id: meta.id,
+                slug: meta.slug,
+                status: meta.status,
+                visibility: meta.visibility,
+                embedEnabled: meta.embedEnabled,
+                embedAllowedOrigins: meta.embedAllowedOrigins
+              }
+            : null
         }
 
         if (!scenarioPolicy) {

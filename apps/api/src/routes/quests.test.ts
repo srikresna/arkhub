@@ -7,6 +7,10 @@ import type {
 } from "@phark/shared"
 import { applyBaselineSecurityHeaders } from "../index"
 import {
+  CHART_QUEST_WEEK_TEMPLATE,
+  selectMissingSystemChallengeTemplates
+} from "./challenges"
+import {
   buildPublicQuestPayload,
   isReservedQuestSlug,
   type QuestAttemptRecord,
@@ -14,6 +18,7 @@ import {
   type QuestFunnelEventRecord,
   type QuestPlaybookStudyCaseRecord,
   type QuestRepository,
+  type QuestScenarioMeta,
   type QuestScenarioRecord
 } from "../services/questService"
 import { createQuestRoutes, clearEmbedShellCache } from "./quests"
@@ -124,6 +129,29 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
   ])
   let milestoneSyncCalls = 0
   let cacheInvalidations = 0
+  let fullScenarioBySlugCalls = 0
+  let metaScenarioBySlugCalls = 0
+  const guestIpLocks = new Map<string, Promise<void>>()
+
+  function toMeta(s: QuestScenarioRecord): QuestScenarioMeta {
+    return {
+      id: s.id,
+      slug: s.slug,
+      questNumber: s.questNumber,
+      kind: s.kind,
+      status: s.status,
+      visibility: s.visibility,
+      embedEnabled: s.embedEnabled,
+      embedAllowedOrigins: s.embedAllowedOrigins,
+      title: s.title,
+      difficulty: s.difficulty,
+      activeDateKey: s.activeDateKey,
+      publishedAt: s.publishedAt,
+      closesAt: s.closesAt,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt
+    }
+  }
 
   const repo: QuestRepository = {
     listPublicScenarios: async () =>
@@ -131,12 +159,26 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
         (s) => s.visibility === "public" && (s.status === "published" || s.status === "archived")
       ),
     findScenarioBySlug: async (slug) => {
+      fullScenarioBySlugCalls += 1
       for (const s of scenarios.values()) {
         if (s.slug === slug && (s.status === "published" || s.status === "archived")) {
           return s
         }
       }
       return null
+    },
+    findScenarioMetaBySlug: async (slug) => {
+      metaScenarioBySlugCalls += 1
+      for (const s of scenarios.values()) {
+        if (s.slug === slug && (s.status === "published" || s.status === "archived")) {
+          return toMeta(s)
+        }
+      }
+      return null
+    },
+    findScenarioMetaById: async (id) => {
+      const s = scenarios.get(id)
+      return s ? toMeta(s) : null
     },
     findScenarioById: async (id) => scenarios.get(id) ?? null,
     countAttemptsByScenario: async (scenarioIds) => {
@@ -189,6 +231,41 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
       }
       attempts.set(record.id, record)
       return record
+    },
+    insertGuestAttemptLocked: async (params) => {
+      const lockKey = `${params.scenarioId}:${params.ipHash}`
+      const prev = guestIpLocks.get(lockKey) ?? Promise.resolve()
+      let release!: () => void
+      const current = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const chained = prev.then(() => current)
+      guestIpLocks.set(lockKey, chained)
+      await prev
+      try {
+        await Promise.resolve()
+        let total = 0
+        let hourly = 0
+        for (const a of attempts.values()) {
+          if (a.scenarioId !== params.scenarioId || a.ipHash !== params.ipHash) continue
+          total += 1
+          if (a.createdAt.getTime() >= params.oneHourAgo.getTime()) {
+            hourly += 1
+          }
+        }
+        if (hourly >= params.hourlyCap) {
+          return { ok: false as const, reason: "hourly_cap" as const }
+        }
+        const isFirstGuestForIp = total === 0
+        const record = params.buildRecord(isFirstGuestForIp)
+        attempts.set(record.id, record)
+        return { ok: true as const, record, isFirstGuestForIp }
+      } finally {
+        release()
+        if (guestIpLocks.get(lockKey) === chained) {
+          guestIpLocks.delete(lockKey)
+        }
+      }
     },
     claimGuestAttempt: async (params) => {
       const existing = attempts.get(params.attemptId)
@@ -246,10 +323,22 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
         .filter((a) => a.userId === userId)
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
         .slice(0, limit)
-        .map((a) => ({
-          attempt: a,
-          scenario: scenarios.get(a.scenarioId)!
-        })),
+        .map((a) => {
+          const s = scenarios.get(a.scenarioId)!
+          return {
+            attempt: a,
+            scenario: {
+              slug: s.slug,
+              title: s.title,
+              kind: s.kind,
+              activeDateKey: s.activeDateKey,
+              symbol: s.sealedPayload.symbol,
+              assetClass: s.sealedPayload.assetClass,
+              regimeTag: s.sealedPayload.regimeTag,
+              optimalRegime: s.sealedPayload.optimalRegime
+            }
+          }
+        }),
     findOwnedPlaybook: async (playbookId, userId) => {
       const pb = playbooks.get(playbookId)
       if (!pb || pb.userId !== userId) return null
@@ -302,7 +391,12 @@ function createInMemoryQuestRepo(initialScenarios: QuestScenarioRecord[]) {
     debriefComments,
     funnelEvents,
     studyCases,
-    getSyncStats: () => ({ milestoneSyncCalls, cacheInvalidations })
+    getSyncStats: () => ({ milestoneSyncCalls, cacheInvalidations }),
+    getLookupStats: () => ({ fullScenarioBySlugCalls, metaScenarioBySlugCalls }),
+    resetLookupStats: () => {
+      fullScenarioBySlugCalls = 0
+      metaScenarioBySlugCalls = 0
+    }
   }
 }
 
@@ -795,5 +889,276 @@ describe("Chart Quest API routes and anti-cheat invariants", () => {
     )
     expect(funnelRes.status).toBe(200)
     expect(store.funnelEvents.some((e) => e.eventType === "view" && e.embedHost === "partner.example.com")).toBe(true)
+  })
+
+  test("7. Concurrent guest submits from same IP serialize atomically: only 1 claim token minted and 4th hits 429 cap", async () => {
+    const scenario = makeScenario()
+    const store = createInMemoryQuestRepo([scenario])
+    const testApp = buildTestApp(store.repo)
+
+    const makeReq = () =>
+      testApp.handle(
+        new Request("http://localhost/api/quests/daily-001/submit", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "cf-connecting-ip": "203.0.113.99"
+          },
+          body: JSON.stringify(VALID_LONG_TICKET)
+        })
+      )
+
+    const responses = await Promise.all([makeReq(), makeReq(), makeReq(), makeReq()])
+    const statuses = responses.map((r) => r.status).sort((a, b) => a - b)
+    expect(statuses).toEqual([200, 200, 200, 429])
+
+    const okPayloads = await Promise.all(
+      responses
+        .filter((r) => r.status === 200)
+        .map((r) => r.json() as Promise<{ guestClaimToken: string | null }>)
+    )
+    const mintedTokens = okPayloads.filter((p) => typeof p.guestClaimToken === "string")
+    expect(mintedTokens.length).toBe(1)
+  })
+
+  test("8. Archived and closed quests yield isVerifiedOfficial = false and questPhiPoints = 0 on both submit and claim", async () => {
+    const archivedScenario = makeScenario({
+      id: "scn-archived",
+      slug: "daily-archived",
+      status: "archived",
+      closesAt: null
+    })
+    const expiredCampaign = makeScenario({
+      id: "scn-expired",
+      slug: "campaign-closed",
+      kind: "campaign",
+      questNumber: null,
+      activeDateKey: null,
+      status: "published",
+      closesAt: new Date(Date.now() - 60_000)
+    })
+    const soonArchived = makeScenario({
+      id: "scn-soon-arch",
+      slug: "daily-soon-archived",
+      status: "published",
+      closesAt: null
+    })
+    const store = createInMemoryQuestRepo([archivedScenario, expiredCampaign, soonArchived])
+    const testApp = buildTestApp(store.repo)
+
+    const archSubmitRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-archived/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "user-1"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    expect(archSubmitRes.status).toBe(200)
+    const archSubmit = (await archSubmitRes.json()) as {
+      attempt: { isVerifiedOfficial: boolean; questPhiPoints: number }
+    }
+    expect(archSubmit.attempt.isVerifiedOfficial).toBe(false)
+    expect(archSubmit.attempt.questPhiPoints).toBe(0)
+
+    const closedSubmitRes = await testApp.handle(
+      new Request("http://localhost/api/quests/campaign-closed/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "user-1"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    expect(closedSubmitRes.status).toBe(200)
+    const closedSubmit = (await closedSubmitRes.json()) as {
+      attempt: { isVerifiedOfficial: boolean; questPhiPoints: number }
+    }
+    expect(closedSubmit.attempt.isVerifiedOfficial).toBe(false)
+    expect(closedSubmit.attempt.questPhiPoints).toBe(0)
+
+    const guestOpenRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-soon-archived/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "198.51.100.20"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    const guestOpen = (await guestOpenRes.json()) as {
+      guestClaimToken: string | null
+      attempt: { questPhiPoints: number }
+    }
+    expect(guestOpen.guestClaimToken).toBeTruthy()
+    expect(guestOpen.attempt.questPhiPoints).toBeGreaterThan(0)
+
+    store.scenarios.set(soonArchived.id, { ...soonArchived, status: "archived" })
+
+    const claimAfterArchiveRes = await testApp.handle(
+      new Request("http://localhost/api/quests/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "user-2"
+        },
+        body: JSON.stringify({ guestClaimToken: guestOpen.guestClaimToken })
+      })
+    )
+    expect(claimAfterArchiveRes.status).toBe(200)
+    const claimAfterArchive = (await claimAfterArchiveRes.json()) as {
+      claimed: boolean
+      isVerifiedOfficial: boolean
+      attempt: { isVerifiedOfficial: boolean; questPhiPoints: number }
+    }
+    expect(claimAfterArchive.claimed).toBe(true)
+    expect(claimAfterArchive.isVerifiedOfficial).toBe(false)
+    expect(claimAfterArchive.attempt.isVerifiedOfficial).toBe(false)
+    expect(claimAfterArchive.attempt.questPhiPoints).toBe(0)
+    expect(store.getSyncStats().milestoneSyncCalls).toBe(0)
+  })
+
+  test("9. Enforces member_only 401 on debrief and blocks cross-user ?attemptId= unlock on stats and debrief", async () => {
+    const publicScenario = makeScenario({ id: "scn-pub", slug: "daily-001", visibility: "public" })
+    const memberScenario = makeScenario({
+      id: "scn-mem",
+      slug: "member-drill",
+      visibility: "member_only",
+      embedEnabled: false
+    })
+    const store = createInMemoryQuestRepo([publicScenario, memberScenario])
+    const testApp = buildTestApp(store.repo)
+
+    const guestMemberDebrief = await testApp.handle(
+      new Request("http://localhost/api/quests/member-drill/debrief")
+    )
+    expect(guestMemberDebrief.status).toBe(401)
+
+    const user1SubmitRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "user-1"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    const user1Submit = (await user1SubmitRes.json()) as { attempt: { id: string } }
+
+    const guestCrossDebrief = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/debrief?attemptId=${user1Submit.attempt.id}`
+      )
+    )
+    expect(guestCrossDebrief.status).toBe(403)
+
+    const user2CrossDebrief = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/debrief?attemptId=${user1Submit.attempt.id}`,
+        { headers: { "x-test-user-id": "user-2" } }
+      )
+    )
+    expect(user2CrossDebrief.status).toBe(403)
+
+    const user2CrossStats = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/stats?attemptId=${user1Submit.attempt.id}`,
+        { headers: { "x-test-user-id": "user-2" } }
+      )
+    )
+    expect(user2CrossStats.status).toBe(200)
+    const user2StatsJson = (await user2CrossStats.json()) as {
+      unlocked: boolean
+      callerRank: number | null
+    }
+    expect(user2StatsJson.unlocked).toBe(false)
+    expect(user2StatsJson.callerRank).toBeNull()
+
+    const guestOwnSubmitRes = await testApp.handle(
+      new Request("http://localhost/api/quests/daily-001/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "198.51.100.88"
+        },
+        body: JSON.stringify(VALID_LONG_TICKET)
+      })
+    )
+    const guestOwnSubmit = (await guestOwnSubmitRes.json()) as { attempt: { id: string } }
+
+    const guestOwnDebrief = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/debrief?attemptId=${guestOwnSubmit.attempt.id}`
+      )
+    )
+    expect(guestOwnDebrief.status).toBe(200)
+
+    const guestOwnStats = await testApp.handle(
+      new Request(
+        `http://localhost/api/quests/daily-001/stats?attemptId=${guestOwnSubmit.attempt.id}`
+      )
+    )
+    const guestOwnStatsJson = (await guestOwnStats.json()) as { unlocked: boolean }
+    expect(guestOwnStatsJson.unlocked).toBe(true)
+  })
+
+  test("10. Metadata-only endpoints avoid full scenario JSONB lookups and embed revocation takes effect immediately without cache clear", async () => {
+    const scenario = makeScenario({
+      id: "scn-meta",
+      slug: "meta-embed-quest",
+      embedEnabled: true,
+      visibility: "public",
+      embedAllowedOrigins: ["https://partner.example.com"]
+    })
+    const store = createInMemoryQuestRepo([scenario])
+    const testApp = buildTestApp(store.repo)
+
+    store.resetLookupStats()
+    await testApp.handle(new Request("http://localhost/api/quests/meta-embed-quest/stats"))
+    await testApp.handle(new Request("http://localhost/api/quests/meta-embed-quest/debrief"))
+    await testApp.handle(
+      new Request("http://localhost/api/quests/meta-embed-quest/funnel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ eventType: "view" })
+      })
+    )
+    const firstEmbed = await testApp.handle(
+      new Request("http://localhost/api/embed/shell/q/meta-embed-quest")
+    )
+    expect(firstEmbed.status).toBe(200)
+    expect(store.getLookupStats().fullScenarioBySlugCalls).toBe(0)
+    expect(store.getLookupStats().metaScenarioBySlugCalls).toBe(4)
+
+    store.scenarios.set(scenario.id, { ...scenario, embedEnabled: false })
+    const revokedEmbed = await testApp.handle(
+      new Request("http://localhost/api/embed/shell/q/meta-embed-quest")
+    )
+    expect(revokedEmbed.status).toBe(403)
+    expect(revokedEmbed.headers.get("content-security-policy")).toBe("frame-ancestors 'none'")
+    expect(revokedEmbed.headers.get("x-frame-options")).toBeNull()
+  })
+
+  test("11. selectMissingSystemChallengeTemplates backfills CHART_QUEST_WEEK_TEMPLATE for already-seeded weeks", () => {
+    const freshWeek = selectMissingSystemChallengeTemplates("2026-12-14", [])
+    expect(freshWeek.some((t) => t.ruleType === "chart_quest_week")).toBe(true)
+
+    const alreadySeededWithoutQuest = selectMissingSystemChallengeTemplates("2026-12-14", [
+      "iron-desk-5d",
+      "zero-impulsive-week",
+      "oracle-of-the-week"
+    ])
+    expect(alreadySeededWithoutQuest).toEqual([CHART_QUEST_WEEK_TEMPLATE])
+
+    const alreadyHasQuest = selectMissingSystemChallengeTemplates("2026-12-14", [
+      "iron-desk-5d",
+      CHART_QUEST_WEEK_TEMPLATE.slug
+    ])
+    expect(alreadyHasQuest).toEqual([])
   })
 })

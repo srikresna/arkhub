@@ -236,10 +236,44 @@ export interface QuestScenarioEmbedPolicy {
   embedAllowedOrigins: string[] | null
 }
 
+export interface QuestScenarioMeta {
+  id: string
+  slug: string
+  questNumber: number | null
+  kind: QuestKind
+  status: QuestStatus
+  visibility: QuestVisibility
+  embedEnabled: boolean
+  embedAllowedOrigins: string[] | null
+  title: string
+  difficulty: QuestDifficulty
+  activeDateKey: string | null
+  publishedAt: Date | null
+  closesAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface QuestUserCalibrationAttemptRow {
+  attempt: QuestAttemptRecord
+  scenario: {
+    slug: string
+    title: string
+    kind: QuestKind
+    activeDateKey: string | null
+    symbol: string
+    assetClass: QuestSealedPayload["assetClass"]
+    regimeTag: string
+    optimalRegime: QuestSealedPayload["optimalRegime"]
+  }
+}
+
 export interface QuestRepository {
   listPublicScenarios: () => Promise<QuestPublicListSummary[]>
   findScenarioBySlug: (slug: string) => Promise<QuestScenarioRecord | null>
   findScenarioPublicBySlug?: (slug: string) => Promise<PublicQuestPayload | null>
+  findScenarioMetaBySlug?: (slug: string) => Promise<QuestScenarioMeta | null>
+  findScenarioMetaById?: (id: string) => Promise<QuestScenarioMeta | null>
   findScenarioEmbedPolicyBySlug?: (slug: string) => Promise<QuestScenarioEmbedPolicy | null>
   findScenarioById: (id: string) => Promise<QuestScenarioRecord | null>
   countAttemptsByScenario: (scenarioIds: readonly string[]) => Promise<Map<string, number>>
@@ -259,6 +293,16 @@ export interface QuestRepository {
   ) => Promise<number>
   hasCuratorViewedScenario: (scenarioId: string, userId: string) => Promise<boolean>
   insertAttempt: (record: QuestAttemptRecord) => Promise<QuestAttemptRecord>
+  insertGuestAttemptLocked: (params: {
+    scenarioId: string
+    ipHash: string
+    hourlyCap: number
+    oneHourAgo: Date
+    buildRecord: (isFirstGuestForIp: boolean) => QuestAttemptRecord
+  }) => Promise<
+    | { ok: true; record: QuestAttemptRecord; isFirstGuestForIp: boolean }
+    | { ok: false; reason: "hourly_cap" }
+  >
   claimGuestAttempt: (params: {
     attemptId: string
     userId: string
@@ -282,7 +326,7 @@ export interface QuestRepository {
   listUserRecentAttemptsWithScenarios: (
     userId: string,
     limit: number
-  ) => Promise<{ attempt: QuestAttemptRecord; scenario: QuestScenarioRecord }[]>
+  ) => Promise<QuestUserCalibrationAttemptRow[]>
   findOwnedPlaybook: (
     playbookId: string,
     userId: string
@@ -734,6 +778,59 @@ export function createPgQuestRepository(deps: {
         .limit(1)
       return row ?? null
     },
+    findScenarioMetaBySlug: async (slug) => {
+      const [row] = await db
+        .select({
+          id: chartQuestScenarios.id,
+          slug: chartQuestScenarios.slug,
+          questNumber: chartQuestScenarios.questNumber,
+          kind: chartQuestScenarios.kind,
+          status: chartQuestScenarios.status,
+          visibility: chartQuestScenarios.visibility,
+          embedEnabled: chartQuestScenarios.embedEnabled,
+          embedAllowedOrigins: chartQuestScenarios.embedAllowedOrigins,
+          title: chartQuestScenarios.title,
+          difficulty: chartQuestScenarios.difficulty,
+          activeDateKey: chartQuestScenarios.activeDateKey,
+          publishedAt: chartQuestScenarios.publishedAt,
+          closesAt: chartQuestScenarios.closesAt,
+          createdAt: chartQuestScenarios.createdAt,
+          updatedAt: chartQuestScenarios.updatedAt
+        })
+        .from(chartQuestScenarios)
+        .where(
+          and(
+            eq(chartQuestScenarios.slug, slug),
+            inArray(chartQuestScenarios.status, ["published", "archived"])
+          )
+        )
+        .limit(1)
+      return row ?? null
+    },
+    findScenarioMetaById: async (id) => {
+      const [row] = await db
+        .select({
+          id: chartQuestScenarios.id,
+          slug: chartQuestScenarios.slug,
+          questNumber: chartQuestScenarios.questNumber,
+          kind: chartQuestScenarios.kind,
+          status: chartQuestScenarios.status,
+          visibility: chartQuestScenarios.visibility,
+          embedEnabled: chartQuestScenarios.embedEnabled,
+          embedAllowedOrigins: chartQuestScenarios.embedAllowedOrigins,
+          title: chartQuestScenarios.title,
+          difficulty: chartQuestScenarios.difficulty,
+          activeDateKey: chartQuestScenarios.activeDateKey,
+          publishedAt: chartQuestScenarios.publishedAt,
+          closesAt: chartQuestScenarios.closesAt,
+          createdAt: chartQuestScenarios.createdAt,
+          updatedAt: chartQuestScenarios.updatedAt
+        })
+        .from(chartQuestScenarios)
+        .where(eq(chartQuestScenarios.id, id))
+        .limit(1)
+      return row ?? null
+    },
     findScenarioById: async (id) => {
       const [row] = await db
         .select()
@@ -830,6 +927,35 @@ export function createPgQuestRepository(deps: {
         .returning()
       return inserted!
     },
+    insertGuestAttemptLocked: async (params) =>
+      db.transaction(async (tx) => {
+        const lockKey = `${params.scenarioId}:${params.ipHash}`
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`)
+        const [counts] = await tx
+          .select({
+            total: sql<number>`count(*)::int`,
+            hourly: sql<number>`count(*) FILTER (WHERE ${chartQuestAttempts.createdAt} >= ${params.oneHourAgo})::int`
+          })
+          .from(chartQuestAttempts)
+          .where(
+            and(
+              eq(chartQuestAttempts.scenarioId, params.scenarioId),
+              eq(chartQuestAttempts.ipHash, params.ipHash)
+            )
+          )
+        const hourlyCount = Number(counts?.hourly ?? 0)
+        if (hourlyCount >= params.hourlyCap) {
+          return { ok: false as const, reason: "hourly_cap" as const }
+        }
+        const totalCount = Number(counts?.total ?? 0)
+        const isFirstGuestForIp = totalCount === 0
+        const record = params.buildRecord(isFirstGuestForIp)
+        const [inserted] = await tx
+          .insert(chartQuestAttempts)
+          .values(record)
+          .returning()
+        return { ok: true as const, record: inserted!, isFirstGuestForIp }
+      }),
     claimGuestAttempt: async (params) => {
       const [updated] = await db
         .update(chartQuestAttempts)
@@ -948,7 +1074,14 @@ export function createPgQuestRepository(deps: {
       const rows = await db
         .select({
           attempt: chartQuestAttempts,
-          scenario: chartQuestScenarios
+          slug: chartQuestScenarios.slug,
+          title: chartQuestScenarios.title,
+          kind: chartQuestScenarios.kind,
+          activeDateKey: chartQuestScenarios.activeDateKey,
+          symbol: sql<string>`${chartQuestScenarios.sealedPayload}->>'symbol'`,
+          assetClass: sql<QuestSealedPayload["assetClass"]>`${chartQuestScenarios.sealedPayload}->>'assetClass'`,
+          regimeTag: sql<string>`${chartQuestScenarios.sealedPayload}->>'regimeTag'`,
+          optimalRegime: sql<QuestSealedPayload["optimalRegime"]>`${chartQuestScenarios.sealedPayload}->>'optimalRegime'`
         })
         .from(chartQuestAttempts)
         .innerJoin(
@@ -958,7 +1091,19 @@ export function createPgQuestRepository(deps: {
         .where(eq(chartQuestAttempts.userId, userId))
         .orderBy(desc(chartQuestAttempts.createdAt))
         .limit(limit)
-      return rows
+      return rows.map((row) => ({
+        attempt: row.attempt,
+        scenario: {
+          slug: row.slug,
+          title: row.title,
+          kind: row.kind,
+          activeDateKey: row.activeDateKey,
+          symbol: row.symbol,
+          assetClass: row.assetClass,
+          regimeTag: row.regimeTag,
+          optimalRegime: row.optimalRegime
+        }
+      }))
     },
     findOwnedPlaybook: async (playbookId, userId) => {
       const [row] = await db

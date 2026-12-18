@@ -288,6 +288,22 @@ async function fetchScopedUserActivityForWeek(
   return { tradesByUser, plansByUser, questAttemptsByUser }
 }
 
+export function selectMissingSystemChallengeTemplates(
+  weekKey: string,
+  existingSystemSlugs: readonly string[]
+): WeeklyChallengeTemplate[] {
+  if (existingSystemSlugs.length === 0) {
+    const rotatingTemplates = getRotatingWeeklyChallengeTemplates(weekKey)
+    return rotatingTemplates.some((tpl) => tpl.ruleType === "chart_quest_week")
+      ? rotatingTemplates
+      : [...rotatingTemplates, CHART_QUEST_WEEK_TEMPLATE]
+  }
+  if (!existingSystemSlugs.includes(CHART_QUEST_WEEK_TEMPLATE.slug)) {
+    return [CHART_QUEST_WEEK_TEMPLATE]
+  }
+  return []
+}
+
 export function ensureWeekChallengesSeeded(weekKey: string) {
   return Effect.gen(function* () {
     if (seededWeeksCache.has(weekKey)) return
@@ -296,46 +312,44 @@ export function ensureWeekChallengesSeeded(weekKey: string) {
     const existing = yield* dbService.query(
       (db) =>
         db
-          .select({ id: weeklyChallenges.id })
+          .select({ slug: weeklyChallenges.slug })
           .from(weeklyChallenges)
-          .where(and(eq(weeklyChallenges.weekKey, weekKey), eq(weeklyChallenges.isSystem, true)))
-          .limit(1),
+          .where(and(eq(weeklyChallenges.weekKey, weekKey), eq(weeklyChallenges.isSystem, true))),
       "challengesCheckSeeded"
     )
-    if (existing.length > 0) {
+
+    const templates = selectMissingSystemChallengeTemplates(
+      weekKey,
+      existing.map((row) => row.slug)
+    )
+    if (templates.length === 0) {
       rememberSeededWeek(weekKey)
       return
     }
 
-    const rotatingTemplates = getRotatingWeeklyChallengeTemplates(weekKey)
-    const templates = rotatingTemplates.some((tpl) => tpl.ruleType === "chart_quest_week")
-      ? rotatingTemplates
-      : [...rotatingTemplates, CHART_QUEST_WEEK_TEMPLATE]
-    if (templates.length > 0) {
-      yield* dbService.query(
-        (db) =>
-          db
-            .insert(weeklyChallenges)
-            .values(
-              templates.map((tpl) => ({
-                id: `wch_${weekKey}_${tpl.slug}`,
-                weekKey,
-                slug: tpl.slug,
-                titleId: tpl.titleId,
-                titleEn: tpl.titleEn,
-                descriptionId: tpl.descriptionId,
-                descriptionEn: tpl.descriptionEn,
-                ruleType: tpl.ruleType,
-                target: tpl.target,
-                difficulty: tpl.difficulty,
-                rewardPoints: tpl.rewardPoints,
-                isSystem: true
-              }))
-            )
-            .onConflictDoNothing(),
-        "challengesSeedInsert"
-      )
-    }
+    yield* dbService.query(
+      (db) =>
+        db
+          .insert(weeklyChallenges)
+          .values(
+            templates.map((tpl) => ({
+              id: `wch_${weekKey}_${tpl.slug}`,
+              weekKey,
+              slug: tpl.slug,
+              titleId: tpl.titleId,
+              titleEn: tpl.titleEn,
+              descriptionId: tpl.descriptionId,
+              descriptionEn: tpl.descriptionEn,
+              ruleType: tpl.ruleType,
+              target: tpl.target,
+              difficulty: tpl.difficulty,
+              rewardPoints: tpl.rewardPoints,
+              isSystem: true
+            }))
+          )
+          .onConflictDoNothing(),
+      "challengesSeedInsert"
+    )
     rememberSeededWeek(weekKey)
     invalidateChallengesCache(weekKey)
   })
