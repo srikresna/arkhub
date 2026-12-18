@@ -90,6 +90,12 @@ export const COMMAND_CATALOG: readonly BotCommandSpec[] = [
     helpLines: ["/profile — Cek Φ Rank (I–VI), progress bar ΦP &amp; Streak"]
   },
   {
+    command: "quest",
+    group: "gamification",
+    description: "Mainkan Blind Daily Chart Quest hari ini",
+    helpLines: ["/quest — Buka Blind Daily Chart Quest hari ini (tanpa spoiler)"]
+  },
+  {
     command: "quests",
     group: "gamification",
     description: "Progress Daily, Weekly & Collective Quest",

@@ -3,6 +3,10 @@ import { Context, Duration, Effect, Layer, Option, Redacted, Schedule } from "ef
 import { DbService } from "@phark/db"
 import { TelegramSyncError } from "@phark/shared"
 import { BotConfigService } from "./config"
+import {
+  buildTelegramQuestInlineKeyboard,
+  type TelegramQuestButton
+} from "./telegram/commands"
 import { registerTelegramHandlers, syncTelegramCommandMenus } from "./telegram/handlers"
 
 const retryPolicy = Schedule.exponential("500 millis").pipe(Schedule.compose(Schedule.recurs(3)))
@@ -53,6 +57,14 @@ export class TelegramBotService extends Context.Tag("@phark/TelegramBotService")
       threadId?: number,
       userId?: string
     ) => Effect.Effect<void, TelegramSyncError>
+    readonly sendHtmlMessageWithButtons: (
+      chatId: string,
+      html: string,
+      buttons: ReadonlyArray<TelegramQuestButton>,
+      threadId?: number,
+      userId?: string
+    ) => Effect.Effect<void, TelegramSyncError>
+    readonly getBotUsername: () => Effect.Effect<string | null>
   }
 >() {}
 
@@ -64,6 +76,7 @@ export const TelegramBotServiceLive = Layer.scoped(
     const db = dbService.db
 
     let activeBot: Bot | null = null
+    let resolvedBotUsername: string | null = Option.getOrNull(config.telegramBotUsername)
 
     if (Option.isNone(config.telegramBotToken)) {
       yield* Effect.logInfo("TelegramBotService skipped (TELEGRAM_BOT_TOKEN not set)")
@@ -71,12 +84,24 @@ export const TelegramBotServiceLive = Layer.scoped(
       const botToken = Redacted.value(config.telegramBotToken.value)
       const bot = new Bot(botToken)
 
+      yield* Effect.tryPromise({
+        try: async () => {
+          const me = await bot.api.getMe()
+          if (me.username) {
+            resolvedBotUsername = me.username
+          }
+        },
+        catch: () => undefined
+      }).pipe(Effect.timeout(Duration.seconds(10)), Effect.ignore)
+
       const registry = registerTelegramHandlers({
         bot,
         botToken,
         db,
         webUrl: config.webUrl,
-        mediaStorageDir: config.mediaStorageDir
+        mediaStorageDir: config.mediaStorageDir,
+        botUsername: resolvedBotUsername,
+        tmaShortName: Option.getOrNull(config.telegramTmaShortName)
       })
 
       yield* Effect.promise(() => syncTelegramCommandMenus(bot, db)).pipe(
@@ -269,7 +294,51 @@ export const TelegramBotServiceLive = Layer.scoped(
           Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
           Effect.withSpan("telegram.sendHtmlMessage")
         )
-      }
+      },
+      sendHtmlMessageWithButtons: (chatId, html, buttons, threadId, userId = "broadcast") => {
+        if (!activeBot) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: "Telegram bot offline",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const bot = activeBot
+        const replyMarkup =
+          buttons.length > 0 ? buildTelegramQuestInlineKeyboard(buttons) : undefined
+        return Effect.tryPromise({
+          try: async () => {
+            await bot.api.sendMessage(chatId, html, {
+              parse_mode: "HTML",
+              message_thread_id: threadId,
+              reply_markup: replyMarkup
+            })
+          },
+          catch: (cause) =>
+            new TelegramSyncError({
+              message:
+                cause instanceof Error ? cause.message : "Telegram HTML button message failed",
+              userId,
+              retryable: isRetryableTelegramError(cause),
+              cause
+            })
+        }).pipe(
+          Effect.timeoutFail({
+            duration: TELEGRAM_OP_TIMEOUT,
+            onTimeout: () =>
+              new TelegramSyncError({
+                message: "Telegram HTML button message timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("telegram.sendHtmlMessageWithButtons")
+        )
+      },
+      getBotUsername: () => Effect.sync(() => activeBot?.botInfo?.username ?? resolvedBotUsername)
     }
   })
 )

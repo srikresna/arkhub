@@ -32,6 +32,7 @@ import {
   type CallbackDeps
 } from "./callbacks"
 import { formatHelpMessage, getAdminCommandMenu, getPublicCommandMenu } from "./catalog"
+import { buildTelegramQuestButtons, registerTelegramQuestCommand } from "./commands"
 import { buildTradesCsv, buildTradesPdf } from "./exporter"
 import {
   formatBadgesMessage,
@@ -57,6 +58,7 @@ import {
   findMemberByHandle,
   getSchedulerSettings,
   getWeeklyCommunityReport,
+  loadUserQuestAttemptsFromDb,
   resolveBroadcastTargetChats,
   resolveTelegramMember,
   syncUserGamificationFromBot,
@@ -77,12 +79,16 @@ import {
 } from "./utils"
 import { buildJournalPrompt, createJournalSession, WizardSessionStore } from "./wizards"
 
+export { buildTelegramQuestButtons }
+
 export interface TelegramHandlersOptions {
   bot: Bot
   botToken: string
   db: PharkDatabase
   webUrl: string
   mediaStorageDir: string
+  botUsername?: string | null
+  tmaShortName?: string | null
 }
 
 async function requireMember(ctx: Context, db: PharkDatabase) {
@@ -124,7 +130,7 @@ export async function syncTelegramCommandMenus(bot: Bot, db: PharkDatabase): Pro
 }
 
 export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop: () => void } {
-  const { bot, botToken, db, webUrl, mediaStorageDir } = opts
+  const { bot, botToken, db, webUrl, mediaStorageDir, botUsername, tmaShortName } = opts
   const sessions = new WizardSessionStore()
   const limiter = new SlidingRateLimiter(30, 60_000)
 
@@ -148,6 +154,14 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       return
     }
     await next()
+  })
+
+  registerTelegramQuestCommand({
+    bot,
+    db,
+    webUrl,
+    botUsername: botUsername ?? null,
+    tmaShortName: tmaShortName ?? null
   })
 
   bot.command(["start", "help"], async (ctx) => {
@@ -710,10 +724,11 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     const weekKey = getCurrentPeriodKey("weekly")
     await ensureWeekChallengesSeededDb(db, weekKey)
 
-    const [list, userTrades, userPlans] = await Promise.all([
+    const [list, userTrades, userPlans, userQuestAttempts] = await Promise.all([
       db.select().from(weeklyChallenges).where(eq(weeklyChallenges.weekKey, weekKey)),
       db.select().from(tradeJournals).where(eq(tradeJournals.userId, member.user.id)),
-      db.select().from(tradingPlans).where(eq(tradingPlans.userId, member.user.id))
+      db.select().from(tradingPlans).where(eq(tradingPlans.userId, member.user.id)),
+      loadUserQuestAttemptsFromDb(db, member.user.id)
     ])
 
     const challengeIds = list.map((c) => c.id)
@@ -776,7 +791,8 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
         ch.target,
         ch.weekKey,
         tradeInputs,
-        planInputs
+        planInputs,
+        userQuestAttempts
       )
       const statusStr = ev.completed
         ? "✅ Selesai"

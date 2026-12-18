@@ -1,9 +1,20 @@
-import { Duration, Effect, Schedule } from "effect"
+import { Duration, Effect, Option, Schedule } from "effect"
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm"
-import { DbService, botJobs, liveSessions, resources, roleSyncLogs, roles, users } from "@phark/db"
+import {
+  DbService,
+  botJobs,
+  chartQuestScenarios,
+  liveSessions,
+  resources,
+  roleSyncLogs,
+  roles,
+  telegramSchedulerSettings,
+  users
+} from "@phark/db"
 import { BotConfigService } from "./config"
 import { DiscordBotService } from "./discord"
 import { TelegramBotService } from "./telegram"
+import { buildTelegramQuestButtons, formatTelegramDailyQuestHtml } from "./telegram/commands"
 
 export const STALE_PROCESSING_TIMEOUT_MS = 5 * 60_000
 export const REAP_STALE_INTERVAL_SECONDS = 300
@@ -274,6 +285,142 @@ function handleBroadcastResource(payload: Record<string, unknown>) {
   }).pipe(Effect.withSpan("worker.broadcastResource"))
 }
 
+export function handleBroadcastDailyQuest(payload: Record<string, unknown>) {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const config = yield* BotConfigService
+    const discord = yield* DiscordBotService
+    const telegram = yield* TelegramBotService
+
+    const scenarioId = String(payload.scenarioId ?? "").trim()
+    const payloadSlug = String(payload.slug ?? "").trim()
+    const payloadTitle = String(payload.title ?? "").trim()
+    const payloadQuestNumber =
+      typeof payload.questNumber === "number" && Number.isFinite(payload.questNumber)
+        ? Math.floor(payload.questNumber)
+        : null
+
+    const [scenarioRows, allRoles, schedulerRows, liveBotUsername] = yield* Effect.all(
+      [
+        scenarioId
+          ? dbService.query(
+              (db) =>
+                db
+                  .select({
+                    id: chartQuestScenarios.id,
+                    slug: chartQuestScenarios.slug,
+                    questNumber: chartQuestScenarios.questNumber,
+                    title: chartQuestScenarios.title,
+                    difficulty: chartQuestScenarios.difficulty,
+                    sessionLabel: sql<string | null>`${chartQuestScenarios.blindPayload}->>'sessionLabel'`
+                  })
+                  .from(chartQuestScenarios)
+                  .where(eq(chartQuestScenarios.id, scenarioId))
+                  .limit(1),
+              "workerGetDailyQuestScenario"
+            )
+          : Effect.succeed([]),
+        dbService.query((db) => db.select().from(roles), "workerDailyQuestRoles"),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                targetChatId: telegramSchedulerSettings.targetChatId,
+                targetThreadId: telegramSchedulerSettings.targetThreadId
+              })
+              .from(telegramSchedulerSettings)
+              .where(eq(telegramSchedulerSettings.id, "default"))
+              .limit(1),
+          "workerDailyQuestSchedulerSettings"
+        ),
+        telegram.getBotUsername().pipe(Effect.catchAll(() => Effect.succeed(null)))
+      ],
+      { concurrency: "unbounded" }
+    )
+
+    const scenario = scenarioRows[0]
+    const slug = (scenario?.slug ?? payloadSlug).trim()
+    const title = (scenario?.title ?? payloadTitle).trim()
+    const questNumber = scenario?.questNumber ?? payloadQuestNumber
+    const difficulty = scenario?.difficulty ?? null
+    const sessionLabel = scenario?.sessionLabel ?? null
+
+    if (!slug || !title) return
+
+    const { dcChannels, tgChats } = collectBroadcastTargets(allRoles)
+    const schedulerTarget = schedulerRows[0]
+    const tgTargets: Array<{ readonly chatId: string; readonly threadId?: number }> =
+      schedulerTarget?.targetChatId
+        ? [
+            {
+              chatId: schedulerTarget.targetChatId,
+              threadId: schedulerTarget.targetThreadId ?? undefined
+            }
+          ]
+        : tgChats.map((chatId) => ({ chatId }))
+
+    const resolvedBotUsername =
+      liveBotUsername ?? Option.getOrNull(config.telegramBotUsername) ?? ""
+    const tmaShortName = Option.getOrNull(config.telegramTmaShortName)
+
+    const telegramButtons = buildTelegramQuestButtons({
+      isGroupChat: true,
+      chatType: "supergroup",
+      slug,
+      webUrl: config.webUrl,
+      botUsername: resolvedBotUsername,
+      tmaShortName
+    })
+    const telegramHtml = formatTelegramDailyQuestHtml({
+      questNumber,
+      slug,
+      title,
+      difficulty,
+      sessionLabel,
+      webUrl: config.webUrl
+    })
+
+    const questLabel = questNumber ? `#${String(questNumber).padStart(3, "0")}` : slug
+
+    yield* Effect.all(
+      [
+        ...dcChannels.map((ch) =>
+          withSyncLog(
+            discord.sendDailyQuestAnnouncement(ch, {
+              questNumber,
+              slug,
+              title,
+              difficulty,
+              sessionLabel,
+              webUrl: config.webUrl
+            }),
+            { platform: "discord", action: "broadcast", targetId: ch },
+            `Broadcasted daily quest ${questLabel} ("${title}") to Discord`,
+            `Broadcast daily quest ${questLabel} to Discord failed`,
+            { swallowLogError: true }
+          )
+        ),
+        ...tgTargets.map((target) =>
+          withSyncLog(
+            telegram.sendHtmlMessageWithButtons(
+              target.chatId,
+              telegramHtml,
+              telegramButtons,
+              target.threadId,
+              "broadcast"
+            ),
+            { platform: "telegram", action: "broadcast", targetId: target.chatId },
+            `Broadcasted daily quest ${questLabel} ("${title}") to Telegram`,
+            `Broadcast daily quest ${questLabel} to Telegram failed`,
+            { swallowLogError: true }
+          )
+        )
+      ],
+      { concurrency: 4 }
+    )
+  }).pipe(Effect.withSpan("worker.broadcastDailyQuest"))
+}
+
 function handleRemindLive(payload: Record<string, unknown>) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -477,15 +624,17 @@ function processJob(job: typeof botJobs.$inferSelect) {
         ? handleSyncUserRoles(job.payload)
         : job.type === "broadcast_resource"
           ? handleBroadcastResource(job.payload)
-          : job.type === "remind_live"
-            ? handleRemindLive(job.payload)
-            : job.type === "notify_milestone"
-              ? handleNotifyMilestone(job.payload)
-              : job.type === "notify_review"
-                ? handleNotifyReview(job.payload)
-                : job.type === "remind_personal"
-                  ? handleRemindPersonal(job.payload)
-                  : Effect.logWarning("Unknown bot job type", { jobId: job.id, type: job.type })
+          : job.type === "broadcast_daily_quest"
+            ? handleBroadcastDailyQuest(job.payload)
+            : job.type === "remind_live"
+              ? handleRemindLive(job.payload)
+              : job.type === "notify_milestone"
+                ? handleNotifyMilestone(job.payload)
+                : job.type === "notify_review"
+                  ? handleNotifyReview(job.payload)
+                  : job.type === "remind_personal"
+                    ? handleRemindPersonal(job.payload)
+                    : Effect.logWarning("Unknown bot job type", { jobId: job.id, type: job.type })
 
     yield* runner.pipe(
       Effect.tap(() =>

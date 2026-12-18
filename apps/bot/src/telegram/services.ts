@@ -1,6 +1,8 @@
-import { and, count, desc, eq, gte, ilike, inArray, lt, or } from "drizzle-orm"
+import { and, count, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm"
 import {
   type PharkDatabase,
+  chartQuestAttempts,
+  chartQuestScenarios,
   resources,
   roles,
   telegramSchedulerSettings,
@@ -22,11 +24,156 @@ import {
   toDayKey,
   toMonthKey,
   toWeekKey,
+  type GamificationChartQuestInput,
   type GamificationSummary,
+  type QuestDifficulty,
+  type QuestKind,
+  type QuestOutcome,
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import type { ResolvedMember, SchedulerSettingsRecord } from "./types"
 import { getPeriodStartWib } from "./utils"
+
+const VALID_MTF_PHASES = new Set(["htf", "mtf", "ltf"])
+
+export interface CompactQuestAttemptRow {
+  readonly id: string
+  readonly userId?: string | null
+  readonly scenarioId: string
+  readonly scenarioKind: QuestKind
+  readonly activeDateKey: string | null
+  readonly createdAt: Date
+  readonly claimedAt: Date | null
+  readonly processScore: number
+  readonly calibrationScore: number
+  readonly outcomeScore: number
+  readonly simulatedR: number
+  readonly outcome: QuestOutcome
+  readonly brierScore: number | null
+  readonly timeframesViewed: string[]
+}
+
+export interface BotPublicDailyQuest {
+  readonly id: string
+  readonly slug: string
+  readonly questNumber: number | null
+  readonly title: string
+  readonly difficulty: QuestDifficulty
+  readonly activeDateKey: string | null
+  readonly sessionLabel: string | null
+}
+
+const compactQuestAttemptSelection = {
+  id: chartQuestAttempts.id,
+  userId: chartQuestAttempts.userId,
+  scenarioId: chartQuestAttempts.scenarioId,
+  scenarioKind: chartQuestScenarios.kind,
+  activeDateKey: chartQuestScenarios.activeDateKey,
+  createdAt: chartQuestAttempts.createdAt,
+  claimedAt: chartQuestAttempts.claimedAt,
+  processScore: chartQuestAttempts.processScore,
+  calibrationScore: chartQuestAttempts.calibrationScore,
+  outcomeScore: chartQuestAttempts.outcomeScore,
+  simulatedR: chartQuestAttempts.simulatedR,
+  outcome: chartQuestAttempts.outcome,
+  brierScore: chartQuestAttempts.brierScore,
+  timeframesViewed: chartQuestAttempts.timeframesViewed
+}
+
+export function countValidQuestTimeframes(
+  timeframesViewed: readonly string[] | null | undefined
+): number {
+  if (!Array.isArray(timeframesViewed)) return 0
+  const distinct = new Set<string>()
+  for (const tf of timeframesViewed) {
+    if (typeof tf !== "string") continue
+    const norm = tf.trim().toLowerCase()
+    if (VALID_MTF_PHASES.has(norm)) {
+      distinct.add(norm)
+    }
+  }
+  return distinct.size
+}
+
+export function mapCompactQuestAttemptToGamificationInput(
+  row: CompactQuestAttemptRow
+): GamificationChartQuestInput {
+  return {
+    id: row.id,
+    scenarioId: row.scenarioId,
+    scenarioKind: row.scenarioKind,
+    activeDateKey: row.activeDateKey,
+    effectiveAt: row.claimedAt ?? row.createdAt,
+    processScore: row.processScore,
+    calibrationScore: row.calibrationScore,
+    outcomeScore: row.outcomeScore,
+    simulatedR: row.simulatedR,
+    outcome: row.outcome,
+    brierScore: row.brierScore,
+    timeframesCount: countValidQuestTimeframes(row.timeframesViewed)
+  }
+}
+
+export async function loadUserQuestAttemptsFromDb(
+  db: PharkDatabase,
+  userId: string
+): Promise<GamificationChartQuestInput[]> {
+  const rows = await db
+    .select(compactQuestAttemptSelection)
+    .from(chartQuestAttempts)
+    .innerJoin(chartQuestScenarios, eq(chartQuestAttempts.scenarioId, chartQuestScenarios.id))
+    .where(
+      and(
+        eq(chartQuestAttempts.userId, userId),
+        eq(chartQuestAttempts.isVerifiedOfficial, true)
+      )
+    )
+  return rows.map(mapCompactQuestAttemptToGamificationInput)
+}
+
+export async function loadActiveDailyQuest(
+  db: PharkDatabase,
+  now: Date = new Date()
+): Promise<BotPublicDailyQuest | null> {
+  const todayUtcKey = toDayKey(now)
+  const publicDailySelection = {
+    id: chartQuestScenarios.id,
+    slug: chartQuestScenarios.slug,
+    questNumber: chartQuestScenarios.questNumber,
+    title: chartQuestScenarios.title,
+    difficulty: chartQuestScenarios.difficulty,
+    activeDateKey: chartQuestScenarios.activeDateKey,
+    sessionLabel: sql<string | null>`${chartQuestScenarios.blindPayload}->>'sessionLabel'`
+  }
+
+  const [todayRow] = await db
+    .select(publicDailySelection)
+    .from(chartQuestScenarios)
+    .where(
+      and(
+        eq(chartQuestScenarios.kind, "daily"),
+        eq(chartQuestScenarios.status, "published"),
+        eq(chartQuestScenarios.visibility, "public"),
+        eq(chartQuestScenarios.activeDateKey, todayUtcKey)
+      )
+    )
+    .limit(1)
+  if (todayRow) return todayRow
+
+  const [latestRow] = await db
+    .select(publicDailySelection)
+    .from(chartQuestScenarios)
+    .where(
+      and(
+        eq(chartQuestScenarios.kind, "daily"),
+        eq(chartQuestScenarios.status, "published"),
+        eq(chartQuestScenarios.visibility, "public")
+      )
+    )
+    .orderBy(desc(chartQuestScenarios.publishedAt), desc(chartQuestScenarios.createdAt))
+    .limit(1)
+  return latestRow ?? null
+}
 
 export async function resolveTelegramMember(
   db: PharkDatabase,
@@ -161,7 +308,8 @@ export async function syncUserGamificationFromBot(
     recentCommunityPlans,
     recentCommunityTrades,
     userCountRows,
-    userChallengeLinks
+    userChallengeLinks,
+    userQuestAttempts
   ] = await Promise.all([
     db.select().from(tradeJournals).where(eq(tradeJournals.userId, userId)),
     db.select().from(tradingPlans).where(eq(tradingPlans.userId, userId)),
@@ -195,7 +343,8 @@ export async function syncUserGamificationFromBot(
     db
       .select()
       .from(weeklyChallengeParticipants)
-      .where(eq(weeklyChallengeParticipants.userId, userId))
+      .where(eq(weeklyChallengeParticipants.userId, userId)),
+    loadUserQuestAttemptsFromDb(db, userId)
   ])
 
   const linkedChallengeIds = Array.from(new Set(userChallengeLinks.map((c) => c.challengeId)))
@@ -295,7 +444,8 @@ export async function syncUserGamificationFromBot(
       ch.target,
       ch.weekKey,
       tradeInputs,
-      planInputs
+      planInputs,
+      userQuestAttempts
     )
     if (ev.completed || link.completedAt) {
       completedChallengeRewards.push({
@@ -325,6 +475,7 @@ export async function syncUserGamificationFromBot(
       activeMemberCount: Math.max(1, totalUsersCount)
     },
     completedChallengeRewards,
+    chartQuestAttempts: userQuestAttempts,
     now
   })
 
@@ -412,7 +563,8 @@ export async function buildLeaderboardRows(
     allPlans,
     publishedResources,
     allChallenges,
-    allParticipants
+    allParticipants,
+    allQuestAttemptRows
   ] = await Promise.all([
     db.select().from(users),
     db.select().from(userGamificationProfiles),
@@ -431,7 +583,17 @@ export async function buildLeaderboardRows(
     db.select().from(tradingPlans),
     db.select({ id: resources.id }).from(resources).where(eq(resources.isPublished, true)),
     db.select().from(weeklyChallenges),
-    db.select().from(weeklyChallengeParticipants)
+    db.select().from(weeklyChallengeParticipants),
+    db
+      .select(compactQuestAttemptSelection)
+      .from(chartQuestAttempts)
+      .innerJoin(chartQuestScenarios, eq(chartQuestAttempts.scenarioId, chartQuestScenarios.id))
+      .where(
+        and(
+          eq(chartQuestAttempts.isVerifiedOfficial, true),
+          isNotNull(chartQuestAttempts.userId)
+        )
+      )
   ])
 
   const profileMap = new Map(allProfiles.map((p) => [p.userId, p]))
@@ -470,6 +632,13 @@ export async function buildLeaderboardRows(
     arr.push(pt)
     partsByUser.set(pt.userId, arr)
   }
+  const questAttemptsByUser = new Map<string, GamificationChartQuestInput[]>()
+  for (const row of allQuestAttemptRows) {
+    if (!row.userId) continue
+    const arr = questAttemptsByUser.get(row.userId) ?? []
+    arr.push(mapCompactQuestAttemptToGamificationInput(row))
+    questAttemptsByUser.set(row.userId, arr)
+  }
 
   const now = new Date()
   const monthStart = getPeriodStartWib("month", now)
@@ -483,6 +652,7 @@ export async function buildLeaderboardRows(
     const uTrades = tradesByUser.get(u.id) ?? []
     const uPlans = plansByUser.get(u.id) ?? []
     const uReviews = uTrades.flatMap((t) => reviewMap.get(t.id) ?? [])
+    const uQuestAttempts = questAttemptsByUser.get(u.id) ?? []
 
     const tradeInputs = uTrades.map((tr) => ({
       id: tr.id,
@@ -516,7 +686,8 @@ export async function buildLeaderboardRows(
         ch.target,
         ch.weekKey,
         tradeInputs,
-        planInputs
+        planInputs,
+        uQuestAttempts
       )
       if (ev.completed || link.completedAt) {
         completedChallengeRewards.push({
@@ -536,6 +707,7 @@ export async function buildLeaderboardRows(
       reviews: uReviews,
       plans: planInputs,
       completedChallengeRewards,
+      chartQuestAttempts: uQuestAttempts,
       now
     })
 

@@ -1,6 +1,10 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   Client,
   DiscordAPIError,
+  EmbedBuilder,
   GatewayIntentBits,
   REST,
   Routes,
@@ -25,6 +29,8 @@ import {
   type TradeDirection
 } from "@phark/shared"
 import { BotConfigService } from "./config"
+import { formatQuestNumberTag } from "./telegram/commands"
+import { loadActiveDailyQuest } from "./telegram/services"
 
 const retryPolicy = Schedule.exponential("500 millis").pipe(Schedule.compose(Schedule.recurs(3)))
 const DISCORD_OP_TIMEOUT = Duration.seconds(15)
@@ -79,7 +85,82 @@ function truncateDiscordContent(content: string): string {
   return `${content.slice(0, DISCORD_MAX_MESSAGE_LEN - 3)}...`
 }
 
+export interface DiscordQuestAnnouncementInput {
+  readonly questNumber: number | null
+  readonly slug: string
+  readonly title: string
+  readonly difficulty?: string | null
+  readonly sessionLabel?: string | null
+  readonly webUrl: string
+}
+
+export function buildDiscordQuestMessage(quest: DiscordQuestAnnouncementInput): {
+  readonly embeds: [EmbedBuilder]
+  readonly components: [ActionRowBuilder<ButtonBuilder>]
+} {
+  const baseUrl = quest.webUrl.trim().replace(/\/+$/, "")
+  const encodedSlug = encodeURIComponent(quest.slug.trim())
+  const publicUrl = `${baseUrl}/q/${encodedSlug}`
+  const ogImageUrl = `${baseUrl}/api/og/quest/${encodedSlug}.png`
+  const numberTag = formatQuestNumberTag(quest.questNumber)
+  const embedTitle = numberTag
+    ? `ΦARK Daily Chart Quest · ${numberTag} — ${quest.title}`
+    : `ΦARK Daily Chart Quest — ${quest.title}`
+
+  const embed = new EmbedBuilder()
+    .setColor(0xc8a45c)
+    .setTitle(embedTitle.slice(0, 256))
+    .setURL(publicUrl)
+    .setDescription(
+      "Blind HTF · MTF · LTF scenario. Read structure, define risk, and calibrate conviction before unmasking."
+    )
+    .setImage(ogImageUrl)
+    .setFooter({ text: "Zero spoilers · ΦARK Blind Chart Quest" })
+
+  const fields: Array<{ name: string; value: string; inline: boolean }> = []
+  if (quest.difficulty?.trim()) {
+    fields.push({ name: "Difficulty", value: quest.difficulty.trim().toUpperCase(), inline: true })
+  }
+  if (quest.sessionLabel?.trim()) {
+    fields.push({ name: "Session", value: quest.sessionLabel.trim(), inline: true })
+  }
+  if (fields.length > 0) {
+    embed.addFields(fields)
+  }
+
+  const playButton = new ButtonBuilder()
+    .setStyle(ButtonStyle.Link)
+    .setLabel("Play Daily Quest")
+    .setURL(publicUrl)
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(playButton)
+
+  return {
+    embeds: [embed],
+    components: [row]
+  }
+}
+
+export async function sendDailyQuestAnnouncement(
+  client: Client,
+  channelId: string,
+  quest: DiscordQuestAnnouncementInput
+): Promise<void> {
+  const channel =
+    client.channels.cache.get(channelId) ?? (await client.channels.fetch(channelId))
+  if (!channel || !channel.isTextBased() || !("send" in channel)) {
+    const err = new Error(`Discord channel ${channelId} is not sendable`)
+    ;(err as { status?: number }).status = 400
+    throw err
+  }
+  const message = buildDiscordQuestMessage(quest)
+  await channel.send(message)
+}
+
 const slashDefinitions = [
+  new SlashCommandBuilder()
+    .setName("quest")
+    .setDescription("Play today's ΦARK Blind Daily Chart Quest"),
   new SlashCommandBuilder()
     .setName("status")
     .setDescription("Check your ΦARK role tier and desk performance"),
@@ -114,8 +195,32 @@ const slashDefinitions = [
     .addNumberOption((opt) => opt.setName("pnl").setDescription("Net P&L"))
 ]
 
-async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputCommandInteraction) {
+async function handleSlashCommand(
+  db: PharkDatabase,
+  interaction: ChatInputCommandInteraction,
+  webUrl: string
+) {
   await interaction.deferReply({ ephemeral: true })
+
+  if (interaction.commandName === "quest") {
+    const activeQuest = await loadActiveDailyQuest(db)
+    if (!activeQuest) {
+      await interaction.editReply({
+        content: "Belum ada Daily Chart Quest aktif saat ini."
+      })
+      return
+    }
+    const payload = buildDiscordQuestMessage({
+      questNumber: activeQuest.questNumber,
+      slug: activeQuest.slug,
+      title: activeQuest.title,
+      difficulty: activeQuest.difficulty,
+      sessionLabel: activeQuest.sessionLabel,
+      webUrl
+    })
+    await interaction.editReply(payload)
+    return
+  }
 
   const [user] = await db
     .select()
@@ -300,6 +405,10 @@ export class DiscordBotService extends Context.Tag("@phark/DiscordBotService")<
       channelId: string,
       content: string
     ) => Effect.Effect<void, DiscordSyncError>
+    readonly sendDailyQuestAnnouncement: (
+      channelId: string,
+      quest: DiscordQuestAnnouncementInput
+    ) => Effect.Effect<void, DiscordSyncError>
     readonly sendDm: (
       userId: string,
       discordUserId: string,
@@ -334,7 +443,7 @@ export const DiscordBotServiceLive = Layer.scoped(
         if (!interaction.isChatInputCommand()) return
         void Effect.runPromise(
           Effect.tryPromise({
-            try: () => handleSlashCommand(dbService.db, interaction),
+            try: () => handleSlashCommand(dbService.db, interaction, config.webUrl),
             catch: (cause) => cause
           }).pipe(
             Effect.withSpan(`discord.slash.${interaction.commandName}`),
@@ -512,6 +621,41 @@ export const DiscordBotServiceLive = Layer.scoped(
           }),
           Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
           Effect.withSpan("discord.postChannelMessage")
+        )
+      },
+      sendDailyQuestAnnouncement: (channelId, quest) => {
+        if (!activeClient) {
+          return Effect.fail(
+            new DiscordSyncError({
+              message: "Discord bot offline",
+              userId: "broadcast",
+              retryable: false
+            })
+          )
+        }
+        const client = activeClient
+        return Effect.tryPromise({
+          try: () => sendDailyQuestAnnouncement(client, channelId, quest),
+          catch: (cause) =>
+            new DiscordSyncError({
+              message:
+                cause instanceof Error ? cause.message : "Discord daily quest broadcast failed",
+              userId: "broadcast",
+              retryable: isRetryableDiscordError(cause),
+              cause
+            })
+        }).pipe(
+          Effect.timeoutFail({
+            duration: DISCORD_OP_TIMEOUT,
+            onTimeout: () =>
+              new DiscordSyncError({
+                message: "Discord daily quest broadcast timed out",
+                userId: "broadcast",
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("discord.sendDailyQuestAnnouncement")
         )
       },
       sendDm: (userId, discordUserId, content) => {

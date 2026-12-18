@@ -7,6 +7,8 @@ export interface BotConfigShape {
   readonly discordGuildId: Option.Option<string>
   readonly discordClientId: Option.Option<string>
   readonly telegramBotToken: Option.Option<Redacted.Redacted<string>>
+  readonly telegramBotUsername: Option.Option<string>
+  readonly telegramTmaShortName: Option.Option<string>
   readonly pollIntervalSeconds: number
   readonly jobConcurrency: number
 }
@@ -46,6 +48,8 @@ export const BotConfigServiceLive = Layer.effect(
     const discordGuildId = yield* optionalString("DISCORD_GUILD_ID")
     const discordClientId = yield* optionalString("DISCORD_CLIENT_ID")
     const telegramBotToken = yield* optionalRedacted("TELEGRAM_BOT_TOKEN")
+    const telegramBotUsername = yield* optionalString("TELEGRAM_BOT_USERNAME")
+    const telegramTmaShortName = yield* optionalString("TELEGRAM_TMA_SHORT_NAME")
     const pollIntervalSeconds = yield* Config.number("BOT_POLL_INTERVAL_SECONDS").pipe(
       Config.withDefault(5)
     )
@@ -60,6 +64,8 @@ export const BotConfigServiceLive = Layer.effect(
       discordGuildId,
       discordClientId,
       telegramBotToken,
+      telegramBotUsername,
+      telegramTmaShortName,
       pollIntervalSeconds: Math.max(1, Math.round(pollIntervalSeconds)),
       jobConcurrency: Math.max(1, Math.min(16, Math.round(jobConcurrency)))
     }
