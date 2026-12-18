@@ -37,6 +37,8 @@ export interface AppConfigShape {
   readonly rateLimitWindowMs: number
   readonly arkIngestSecret: Option.Option<Redacted.Redacted<string>>
   readonly arkIngestSkewSeconds: number
+  readonly turnstileSecretKey: Option.Option<Redacted.Redacted<string>>
+  readonly telegramTmaShortName: Option.Option<string>
 }
 
 export class AppConfigService extends Context.Tag("@phark/AppConfigService")<
@@ -143,6 +145,8 @@ export const loadAppConfig = Effect.gen(function* () {
   const arkIngestSkewSeconds = yield* Config.number("ARK_INGEST_SKEW_SECONDS").pipe(
     Config.withDefault(300)
   )
+  const turnstileSecretKey = yield* optionalRedacted("TURNSTILE_SECRET_KEY")
+  const telegramTmaShortName = yield* optionalString("TELEGRAM_TMA_SHORT_NAME")
 
   return {
     nodeEnv,
@@ -178,7 +182,9 @@ export const loadAppConfig = Effect.gen(function* () {
     mediaRateLimitMax: Math.max(5, Math.round(mediaRateLimitMax)),
     rateLimitWindowMs: Math.max(5_000, Math.round(rateLimitWindowMs)),
     arkIngestSecret,
-    arkIngestSkewSeconds: Math.max(30, Math.round(arkIngestSkewSeconds))
+    arkIngestSkewSeconds: Math.max(30, Math.round(arkIngestSkewSeconds)),
+    turnstileSecretKey,
+    telegramTmaShortName
   } satisfies AppConfigShape
 })
 
