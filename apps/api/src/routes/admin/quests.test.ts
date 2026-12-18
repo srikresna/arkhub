@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import { Elysia } from "elysia"
-import { Effect } from "effect"
-import type { QuestBlindPayload, QuestSealedPayload } from "@phark/shared"
+import { Effect, Exit } from "effect"
+import {
+  DatabaseError,
+  ForbiddenError,
+  UnauthorizedError,
+  type QuestBlindPayload,
+  type QuestSealedPayload
+} from "@phark/shared"
 import type { QuestScenarioRecord } from "../../services/questService"
 import {
   QUEST_PROMOTION_ADVISORY_LOCK_ID,
@@ -11,6 +17,8 @@ import {
 } from "../../services/questScheduler"
 import {
   createAdminQuestRoutes,
+  isValidCalendarDateKey,
+  mapMentorAuthExit,
   type AdminQuestBuildRequestRecord,
   type AdminQuestRepository
 } from "./quests"
@@ -95,9 +103,10 @@ function createInMemoryPromotionStore(initial: QuestScenarioRecord[]) {
   const scenarios = new Map<string, QuestScenarioRecord>(initial.map((s) => [s.id, { ...s }]))
   const jobs: { id: string; type: string; payload: BroadcastDailyQuestPayload }[] = []
   let locked = false
-  let lockAttempts: number[] = []
+  const lockAttempts: number[] = []
   let unlockCount = 0
   let failOnPromote = false
+  let failOnEnqueue = false
 
   const store: QuestPromotionStore = {
     tryAcquireLock: async (lockId) => {
@@ -113,7 +122,11 @@ function createInMemoryPromotionStore(initial: QuestScenarioRecord[]) {
     },
     findPublishedDailyForDate: async (utcDateKey) => {
       for (const s of scenarios.values()) {
-        if (s.kind === "daily" && s.status === "published" && s.activeDateKey === utcDateKey) {
+        if (
+          s.kind === "daily" &&
+          (s.status === "published" || s.status === "archived") &&
+          s.activeDateKey === utcDateKey
+        ) {
           return { id: s.id, slug: s.slug, questNumber: s.questNumber, title: s.title }
         }
       }
@@ -139,14 +152,38 @@ function createInMemoryPromotionStore(initial: QuestScenarioRecord[]) {
 
       return null
     },
-    promoteScenario: async (scenarioId, utcDateKey, now) => {
+    promoteScenarioAndEnqueueBroadcast: async (scenarioId, utcDateKey, now) => {
       if (failOnPromote) {
         throw new Error("Simulated promote failure")
       }
       const existing = scenarios.get(scenarioId)
       if (!existing) throw new Error("Missing scenario")
+
+      const txScenarios = new Map<string, QuestScenarioRecord>(
+        Array.from(scenarios.entries()).map(([k, v]) => [k, { ...v }])
+      )
+
+      for (const [id, s] of txScenarios.entries()) {
+        if (
+          id !== scenarioId &&
+          s.kind === "daily" &&
+          s.activeDateKey === utcDateKey &&
+          (s.status === "draft" || s.status === "approved" || s.status === "scheduled")
+        ) {
+          txScenarios.set(id, { ...s, activeDateKey: null, updatedAt: now })
+        }
+      }
+
+      for (const [id, s] of txScenarios.entries()) {
+        if (id !== scenarioId && s.kind === "daily" && s.activeDateKey === utcDateKey) {
+          const err = new Error("unique violation") as Error & { code?: string }
+          err.code = "23505"
+          throw err
+        }
+      }
+
       let maxNum = 0
-      for (const s of scenarios.values()) {
+      for (const s of txScenarios.values()) {
         if (typeof s.questNumber === "number" && s.questNumber > maxNum) {
           maxNum = s.questNumber
         }
@@ -160,18 +197,33 @@ function createInMemoryPromotionStore(initial: QuestScenarioRecord[]) {
         publishedAt: now,
         updatedAt: now
       }
-      scenarios.set(updated.id, updated)
+      txScenarios.set(updated.id, updated)
+
+      if (failOnEnqueue) {
+        throw new Error("Simulated bot_jobs insert failure")
+      }
+
+      const jobId = `job-${jobs.length + 1}`
+      for (const [k, v] of txScenarios.entries()) {
+        scenarios.set(k, v)
+      }
+      jobs.push({
+        id: jobId,
+        type: "broadcast_daily_quest",
+        payload: {
+          scenarioId: updated.id,
+          slug: updated.slug,
+          questNumber: nextNum,
+          title: updated.title
+        }
+      })
       return {
         id: updated.id,
         slug: updated.slug,
         questNumber: nextNum,
-        title: updated.title
+        title: updated.title,
+        jobId
       }
-    },
-    enqueueBroadcastJob: async (payload) => {
-      const id = `job-${jobs.length + 1}`
-      jobs.push({ id, type: "broadcast_daily_quest", payload })
-      return id
     }
   }
 
@@ -186,6 +238,9 @@ function createInMemoryPromotionStore(initial: QuestScenarioRecord[]) {
     setFailOnPromote: (val: boolean) => {
       failOnPromote = val
     },
+    setFailOnEnqueue: (val: boolean) => {
+      failOnEnqueue = val
+    },
     getLockAttempts: () => lockAttempts,
     getUnlockCount: () => unlockCount
   }
@@ -196,8 +251,10 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
     initialScenarios.map((s) => [s.id, { ...s, sealedPayload: { ...s.sealedPayload } }])
   )
   const curatorViews = new Map<string, { scenarioId: string; userId: string; viewedAt: Date }>()
+  const userAttemptedScenarios = new Set<string>()
   const buildRequests = new Map<string, AdminQuestBuildRequestRecord>()
   const attemptCounts = new Map<string, number>()
+  let simulateDeleteToctou = false
   const funnelEvents: {
     scenarioId: string
     eventType: "view" | "start" | "submit" | "claim" | "register_converted"
@@ -219,6 +276,12 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
         const events = funnelEvents.filter((e) => e.scenarioId === s.id)
         const summary = { view: 0, start: 0, submit: 0, claim: 0, register_converted: 0 }
         for (const e of events) summary[e.eventType] += 1
+        const viewerHasViewedOrAttempted = Boolean(
+          filters.viewerUserId &&
+            (curatorViews.has(`${s.id}:${filters.viewerUserId}`) ||
+              userAttemptedScenarios.has(`${s.id}:${filters.viewerUserId}`))
+        )
+        const redactLiveSpoiler = s.status === "published" && !viewerHasViewedOrAttempted
         return {
           id: s.id,
           slug: s.slug,
@@ -240,11 +303,11 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
           htfTf: s.blindPayload.htfTf,
           mtfTf: s.blindPayload.mtfTf,
           ltfTf: s.blindPayload.ltfTf,
-          symbol: s.sealedPayload.symbol,
-          assetClass: s.sealedPayload.assetClass,
-          optimalRegime: s.sealedPayload.optimalRegime,
-          regimeTag: s.sealedPayload.regimeTag,
-          mentorNote: s.sealedPayload.mentorNote ?? null,
+          symbol: redactLiveSpoiler ? null : s.sealedPayload.symbol,
+          assetClass: redactLiveSpoiler ? null : s.sealedPayload.assetClass,
+          optimalRegime: redactLiveSpoiler ? null : s.sealedPayload.optimalRegime,
+          regimeTag: redactLiveSpoiler ? null : s.sealedPayload.regimeTag,
+          mentorNote: redactLiveSpoiler ? null : (s.sealedPayload.mentorNote ?? null),
           attemptCount: attemptCounts.get(s.id) ?? 0,
           funnelSummary: summary
         }
@@ -275,6 +338,11 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
       return next
     },
     deleteQuest: async (id) => {
+      if (simulateDeleteToctou) return false
+      const target = scenarios.get(id)
+      if (!target || (target.status !== "draft" && target.status !== "archived")) {
+        return false
+      }
       return scenarios.delete(id)
     },
     createBuildRequest: async (record) => {
@@ -376,9 +444,13 @@ function createInMemoryCuratorStore(initialScenarios: QuestScenarioRecord[]) {
     internalRepo,
     scenarios,
     curatorViews,
+    userAttemptedScenarios,
     buildRequests,
     attemptCounts,
-    funnelEvents
+    funnelEvents,
+    setSimulateDeleteToctou: (val: boolean) => {
+      simulateDeleteToctou = val
+    }
   }
 }
 
@@ -877,5 +949,281 @@ describe("Task 6: Quest Scheduler, Curator Desk API, & Internal Ingest Routes", 
     )
     expect(deleteArchivedRes.status).toBe(200)
     expect(store.scenarios.has("scn-edit")).toBe(false)
+  })
+
+  test("5. PATCH logs chart_quest_curator_views and GET /api/admin/quests redacts unviewed published spoilers until viewed or attempted", async () => {
+    const livePublished = makeScenario({
+      id: "scn-live",
+      slug: "live-daily",
+      status: "published",
+      activeDateKey: "2026-12-18"
+    })
+    const draftScenario = makeScenario({
+      id: "scn-draft",
+      slug: "draft-daily",
+      status: "draft"
+    })
+    const store = createInMemoryCuratorStore([livePublished, draftScenario])
+    const adminApp = buildAdminTestApp(store.adminRepo)
+
+    const listBeforeRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests", {
+        headers: { "x-test-user-id": "mentor-clean", "x-test-role": "mentor" }
+      })
+    )
+    expect(listBeforeRes.status).toBe(200)
+    const listBefore = (await listBeforeRes.json()) as {
+      quests: {
+        id: string
+        symbol: string | null
+        assetClass: string | null
+        optimalRegime: string | null
+        regimeTag: string | null
+        mentorNote: string | null
+      }[]
+    }
+    const liveRowBefore = listBefore.quests.find((q) => q.id === "scn-live")!
+    expect(liveRowBefore.symbol).toBeNull()
+    expect(liveRowBefore.assetClass).toBeNull()
+    expect(liveRowBefore.optimalRegime).toBeNull()
+    expect(liveRowBefore.regimeTag).toBeNull()
+    expect(liveRowBefore.mentorNote).toBeNull()
+
+    const draftRowBefore = listBefore.quests.find((q) => q.id === "scn-draft")!
+    expect(draftRowBefore.symbol).toBe("XAUUSD")
+    expect(draftRowBefore.optimalRegime).toBe("directional_long")
+    expect(draftRowBefore.mentorNote).toBe("Initial curator note.")
+
+    const patchLiveRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-live", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-clean",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ title: "Live Daily Edited" })
+      })
+    )
+    expect(patchLiveRes.status).toBe(200)
+    expect(store.curatorViews.has("scn-live:mentor-clean")).toBe(true)
+
+    const listAfterPatchRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests", {
+        headers: { "x-test-user-id": "mentor-clean", "x-test-role": "mentor" }
+      })
+    )
+    expect(listAfterPatchRes.status).toBe(200)
+    const listAfterPatch = (await listAfterPatchRes.json()) as {
+      quests: { id: string; symbol: string | null; optimalRegime: string | null; mentorNote: string | null }[]
+    }
+    const liveRowAfterPatch = listAfterPatch.quests.find((q) => q.id === "scn-live")!
+    expect(liveRowAfterPatch.symbol).toBe("XAUUSD")
+    expect(liveRowAfterPatch.optimalRegime).toBe("directional_long")
+    expect(liveRowAfterPatch.mentorNote).toBe("Initial curator note.")
+
+    store.userAttemptedScenarios.add("scn-live:mentor-attempted")
+    const listAttemptedRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests", {
+        headers: { "x-test-user-id": "mentor-attempted", "x-test-role": "mentor" }
+      })
+    )
+    expect(listAttemptedRes.status).toBe(200)
+    const listAttempted = (await listAttemptedRes.json()) as {
+      quests: { id: string; symbol: string | null }[]
+    }
+    expect(listAttempted.quests.find((q) => q.id === "scn-live")?.symbol).toBe("XAUUSD")
+    expect(store.curatorViews.has("scn-live:mentor-attempted")).toBe(false)
+  })
+
+  test("6. promoteDailyQuestForDateEffect clears conflicting draft activeDateKey, respects archived daily idempotency, and rolls back atomically on enqueue failure", async () => {
+    const today = "2026-12-18"
+    const draftHoldingToday = makeScenario({
+      id: "scn-draft-today",
+      slug: "draft-today",
+      status: "draft",
+      activeDateKey: today,
+      createdAt: new Date("2026-12-10T00:00:00.000Z")
+    })
+    const approvedWinner = makeScenario({
+      id: "scn-approved-win",
+      slug: "approved-win",
+      status: "approved",
+      activeDateKey: null,
+      title: "Approved Winner",
+      createdAt: new Date("2026-12-12T00:00:00.000Z")
+    })
+
+    const memConflict = createInMemoryPromotionStore([draftHoldingToday, approvedWinner])
+    const conflictRes = await Effect.runPromise(
+      promoteDailyQuestForDateEffect(today, { store: memConflict.store })
+    )
+    expect(conflictRes.promoted).toBe(true)
+    if (conflictRes.promoted) {
+      expect(conflictRes.scenarioId).toBe("scn-approved-win")
+      expect(conflictRes.questNumber).toBe(1)
+    }
+    expect(memConflict.scenarios.get("scn-draft-today")?.activeDateKey).toBeNull()
+    expect(memConflict.scenarios.get("scn-approved-win")?.status).toBe("published")
+    expect(memConflict.scenarios.get("scn-approved-win")?.activeDateKey).toBe(today)
+    expect(memConflict.jobs.length).toBe(1)
+    expect(memConflict.jobs[0]?.payload.scenarioId).toBe("scn-approved-win")
+
+    const archivedToday = makeScenario({
+      id: "scn-archived-today",
+      slug: "archived-today",
+      status: "archived",
+      questNumber: 7,
+      activeDateKey: today,
+      publishedAt: new Date("2026-12-18T00:00:00.000Z")
+    })
+    const memArchived = createInMemoryPromotionStore([archivedToday, approvedWinner])
+    const archivedRes = await Effect.runPromise(
+      promoteDailyQuestForDateEffect(today, { store: memArchived.store })
+    )
+    expect(archivedRes).toEqual({
+      promoted: false,
+      reason: "already_published",
+      utcDateKey: today
+    })
+    expect(memArchived.jobs.length).toBe(0)
+
+    const memAtomicFail = createInMemoryPromotionStore([approvedWinner])
+    memAtomicFail.setFailOnEnqueue(true)
+    await expect(
+      Effect.runPromise(promoteDailyQuestForDateEffect(today, { store: memAtomicFail.store }))
+    ).rejects.toThrow()
+    expect(memAtomicFail.scenarios.get("scn-approved-win")?.status).toBe("approved")
+    expect(memAtomicFail.scenarios.get("scn-approved-win")?.activeDateKey).toBeNull()
+    expect(memAtomicFail.jobs.length).toBe(0)
+    expect(memAtomicFail.isLocked()).toBe(false)
+    expect(memAtomicFail.getUnlockCount()).toBe(1)
+  })
+
+  test("7. Enforces calendar date validation, scheduled daily activeDateKey invariant, DELETE TOCTOU 409, and DatabaseError 500 propagation", async () => {
+    expect(isValidCalendarDateKey("2026-02-31")).toBe(false)
+    expect(isValidCalendarDateKey("2026-02-29")).toBe(false)
+    expect(isValidCalendarDateKey("2024-02-29")).toBe(true)
+    expect(isValidCalendarDateKey("2026-12-22")).toBe(true)
+
+    const dailyDraft = makeScenario({
+      id: "scn-daily-draft",
+      slug: "daily-draft",
+      kind: "daily",
+      status: "draft",
+      activeDateKey: null
+    })
+    const dailyScheduled = makeScenario({
+      id: "scn-daily-sched",
+      slug: "daily-sched",
+      kind: "daily",
+      status: "scheduled",
+      activeDateKey: "2026-12-25"
+    })
+    const store = createInMemoryCuratorStore([dailyDraft, dailyScheduled])
+    const adminApp = buildAdminTestApp(store.adminRepo)
+    const internalApp = buildInternalTestApp(store.internalRepo)
+
+    const badCalendarPatch = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-daily-draft", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-1",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ activeDateKey: "2026-02-31" })
+      })
+    )
+    expect(badCalendarPatch.status).toBe(400)
+
+    const badCalendarInternal = await internalApp.handle(
+      new Request("http://localhost/api/internal/quests/drafts", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-ingest-token": TEST_INGEST_SECRET
+        },
+        body: JSON.stringify({
+          slug: "bad-date-draft",
+          title: "Bad Date",
+          kind: "daily",
+          difficulty: "standard",
+          activeDateKey: "2026-02-31",
+          blindPayload: makeBlindPayload(),
+          sealedPayload: makeSealedPayload()
+        })
+      })
+    )
+    expect(badCalendarInternal.status).toBe(400)
+
+    const schedWithoutDate = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-daily-draft", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-1",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ status: "scheduled" })
+      })
+    )
+    expect(schedWithoutDate.status).toBe(400)
+
+    const clearDateOnScheduled = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-daily-sched", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-test-user-id": "mentor-1",
+          "x-test-role": "mentor"
+        },
+        body: JSON.stringify({ activeDateKey: null })
+      })
+    )
+    expect(clearDateOnScheduled.status).toBe(400)
+
+    store.setSimulateDeleteToctou(true)
+    const toctouDeleteRes = await adminApp.handle(
+      new Request("http://localhost/api/admin/quests/scn-daily-draft", {
+        method: "DELETE",
+        headers: { "x-test-user-id": "mentor-1", "x-test-role": "mentor" }
+      })
+    )
+    expect(toctouDeleteRes.status).toBe(409)
+
+    const dbErrRes = mapMentorAuthExit(
+      Exit.fail(new DatabaseError({ message: "Pool exhausted" })),
+      false
+    )
+    expect(dbErrRes).toEqual({
+      ok: false,
+      status: 500,
+      code: "DatabaseError",
+      error: "Pool exhausted"
+    })
+
+    const dbErrProdRes = mapMentorAuthExit(
+      Exit.fail(new DatabaseError({ message: "Pool exhausted" })),
+      true
+    )
+    expect(dbErrProdRes).toEqual({
+      ok: false,
+      status: 500,
+      code: "DatabaseError",
+      error: "Internal server error"
+    })
+
+    const unauthRes = mapMentorAuthExit(
+      Exit.fail(new UnauthorizedError({ message: "Authentication required" }))
+    )
+    expect(unauthRes.ok).toBe(false)
+    if (!unauthRes.ok) expect(unauthRes.status).toBe(401)
+
+    const forbidRes = mapMentorAuthExit(
+      Exit.fail(new ForbiddenError({ message: "Mentor permission required" }))
+    )
+    expect(forbidRes.ok).toBe(false)
+    if (!forbidRes.ok) expect(forbidRes.status).toBe(403)
   })
 })

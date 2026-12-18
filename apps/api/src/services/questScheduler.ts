@@ -1,8 +1,7 @@
 import { Effect } from "effect"
-import { and, asc, eq, sql } from "drizzle-orm"
-import { DbService, chartQuestScenarios, type PharkDatabase } from "@phark/db"
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
+import { DbService, botJobs, chartQuestScenarios, type PharkDatabase } from "@phark/db"
 import { DatabaseError } from "@phark/shared"
-import { JobQueueService } from "./jobs"
 
 export const QUEST_PROMOTION_ADVISORY_LOCK_ID = 884209
 
@@ -15,6 +14,7 @@ export interface PromotedDailyQuestSummary {
   readonly slug: string
   readonly questNumber: number
   readonly title: string
+  readonly jobId: string
 }
 
 export interface BroadcastDailyQuestPayload {
@@ -30,12 +30,11 @@ export interface QuestPromotionStore {
     utcDateKey: string
   ) => Promise<{ id: string; slug: string; questNumber: number | null; title: string } | null>
   readonly findNextPromotionCandidate: (utcDateKey: string) => Promise<{ id: string } | null>
-  readonly promoteScenario: (
+  readonly promoteScenarioAndEnqueueBroadcast: (
     scenarioId: string,
     utcDateKey: string,
     now: Date
   ) => Promise<PromotedDailyQuestSummary>
-  readonly enqueueBroadcastJob: (payload: BroadcastDailyQuestPayload) => Promise<string>
 }
 
 export type PromoteDailyQuestResult =
@@ -74,10 +73,7 @@ function resolvePgLockClient(db: PharkDatabase): PgPoolClient {
   return candidate
 }
 
-export function createPgQuestPromotionStore(
-  db: PharkDatabase,
-  enqueueBroadcast: (payload: BroadcastDailyQuestPayload) => Promise<string>
-): QuestPromotionStore {
+export function createPgQuestPromotionStore(db: PharkDatabase): QuestPromotionStore {
   return {
     tryAcquireLock: async (lockId: number) => {
       const sqlClient = resolvePgLockClient(db)
@@ -122,7 +118,7 @@ export function createPgQuestPromotionStore(
         .where(
           and(
             eq(chartQuestScenarios.kind, "daily"),
-            eq(chartQuestScenarios.status, "published"),
+            inArray(chartQuestScenarios.status, ["published", "archived"]),
             eq(chartQuestScenarios.activeDateKey, utcDateKey)
           )
         )
@@ -144,8 +140,6 @@ export function createPgQuestPromotionStore(
         .limit(1)
       if (scheduled) return scheduled
 
-      const dateMatchOrder = sql`CASE WHEN ${chartQuestScenarios.activeDateKey} = ${utcDateKey} THEN 0 ELSE 1 END`
-
       const [approved] = await db
         .select({ id: chartQuestScenarios.id })
         .from(chartQuestScenarios)
@@ -155,7 +149,7 @@ export function createPgQuestPromotionStore(
             eq(chartQuestScenarios.status, "approved")
           )
         )
-        .orderBy(dateMatchOrder, asc(chartQuestScenarios.createdAt), asc(chartQuestScenarios.id))
+        .orderBy(asc(chartQuestScenarios.createdAt), asc(chartQuestScenarios.id))
         .limit(1)
       if (approved) return approved
 
@@ -168,12 +162,28 @@ export function createPgQuestPromotionStore(
             eq(chartQuestScenarios.status, "draft")
           )
         )
-        .orderBy(dateMatchOrder, asc(chartQuestScenarios.createdAt), asc(chartQuestScenarios.id))
+        .orderBy(asc(chartQuestScenarios.createdAt), asc(chartQuestScenarios.id))
         .limit(1)
       return draft ?? null
     },
-    promoteScenario: async (scenarioId: string, utcDateKey: string, now: Date) => {
+    promoteScenarioAndEnqueueBroadcast: async (
+      scenarioId: string,
+      utcDateKey: string,
+      now: Date
+    ) => {
       return db.transaction(async (tx) => {
+        await tx
+          .update(chartQuestScenarios)
+          .set({ activeDateKey: null, updatedAt: now })
+          .where(
+            and(
+              eq(chartQuestScenarios.kind, "daily"),
+              eq(chartQuestScenarios.activeDateKey, utcDateKey),
+              inArray(chartQuestScenarios.status, ["draft", "approved", "scheduled"]),
+              ne(chartQuestScenarios.id, scenarioId)
+            )
+          )
+
         const [maxRow] = await tx
           .select({
             maxNum: sql<number>`COALESCE(MAX(${chartQuestScenarios.questNumber}), 0)::int`
@@ -210,15 +220,30 @@ export function createPgQuestPromotionStore(
         if (!updated || updated.questNumber === null) {
           throw new Error(`Failed to promote quest scenario ${scenarioId}`)
         }
+
+        const jobId = crypto.randomUUID()
+        await tx.insert(botJobs).values({
+          id: jobId,
+          type: "broadcast_daily_quest",
+          payload: {
+            scenarioId: updated.id,
+            slug: updated.slug,
+            questNumber: updated.questNumber,
+            title: updated.title
+          },
+          status: "pending",
+          runAt: now
+        })
+
         return {
           id: updated.id,
           slug: updated.slug,
           questNumber: updated.questNumber,
-          title: updated.title
+          title: updated.title,
+          jobId
         }
       })
-    },
-    enqueueBroadcastJob: enqueueBroadcast
+    }
   }
 }
 
@@ -252,13 +277,7 @@ async function runPromotionWithStore(
         utcDateKey
       }
     }
-    const promoted = await store.promoteScenario(candidate.id, utcDateKey, now)
-    const jobId = await store.enqueueBroadcastJob({
-      scenarioId: promoted.id,
-      slug: promoted.slug,
-      questNumber: promoted.questNumber,
-      title: promoted.title
-    })
+    const promoted = await store.promoteScenarioAndEnqueueBroadcast(candidate.id, utcDateKey, now)
     return {
       promoted: true,
       scenarioId: promoted.id,
@@ -266,7 +285,7 @@ async function runPromotionWithStore(
       questNumber: promoted.questNumber,
       title: promoted.title,
       utcDateKey,
-      jobId
+      jobId: promoted.jobId
     }
   } finally {
     await lockHandle.release()
@@ -275,7 +294,7 @@ async function runPromotionWithStore(
 
 export function promoteDailyQuestForDateEffect(
   utcDateKey: string
-): Effect.Effect<PromoteDailyQuestResult, DatabaseError, DbService | JobQueueService>
+): Effect.Effect<PromoteDailyQuestResult, DatabaseError, DbService>
 export function promoteDailyQuestForDateEffect(
   utcDateKey: string,
   deps: { readonly store: QuestPromotionStore; readonly now?: () => Date }
@@ -283,7 +302,7 @@ export function promoteDailyQuestForDateEffect(
 export function promoteDailyQuestForDateEffect(
   utcDateKey: string,
   deps?: { readonly store: QuestPromotionStore; readonly now?: () => Date }
-): Effect.Effect<PromoteDailyQuestResult, DatabaseError, DbService | JobQueueService> {
+): Effect.Effect<PromoteDailyQuestResult, DatabaseError, DbService> {
   if (deps?.store) {
     const store = deps.store
     const nowFn = deps.now ?? (() => new Date())
@@ -299,17 +318,7 @@ export function promoteDailyQuestForDateEffect(
 
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const jobs = yield* JobQueueService
-    const store = createPgQuestPromotionStore(dbService.db, (payload) =>
-      Effect.runPromise(
-        jobs.enqueue("broadcast_daily_quest", {
-          scenarioId: payload.scenarioId,
-          slug: payload.slug,
-          questNumber: payload.questNumber,
-          title: payload.title
-        })
-      )
-    )
+    const store = createPgQuestPromotionStore(dbService.db)
     return yield* Effect.tryPromise({
       try: () => runPromotionWithStore(store, utcDateKey, new Date()),
       catch: (cause) =>

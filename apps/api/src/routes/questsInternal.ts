@@ -20,7 +20,10 @@ import { appRuntime } from "../runtime"
 import { AppConfigService } from "../services/config"
 import { sanitizeEmbedAllowedOrigins } from "../services/questSecurity"
 import { isReservedQuestSlug, type QuestScenarioRecord } from "../services/questService"
-import type { AdminQuestBuildRequestRecord } from "./admin/quests"
+import {
+  isValidCalendarDateKey,
+  type AdminQuestBuildRequestRecord
+} from "./admin/quests"
 
 const VALID_KINDS = new Set<QuestKind>(["daily", "campaign"])
 const VALID_DIFFICULTIES = new Set<QuestDifficulty>(["standard", "advanced", "trap"])
@@ -36,7 +39,6 @@ const VALID_INTERNAL_BUILD_STATUSES = new Set<"processing" | "completed" | "fail
   "failed"
 ])
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function verifyInternalIngestToken(
   providedToken: string | null | undefined,
@@ -263,11 +265,11 @@ export function createQuestsInternalRoutes(options: CreateQuestsInternalRoutesOp
       if (payload.activeDateKey !== undefined && payload.activeDateKey !== null && payload.activeDateKey !== "") {
         if (
           typeof payload.activeDateKey !== "string" ||
-          !DATE_KEY_PATTERN.test(payload.activeDateKey.trim())
+          !isValidCalendarDateKey(payload.activeDateKey.trim())
         ) {
           set.status = 400
           return {
-            error: "activeDateKey must be in YYYY-MM-DD format or null",
+            error: "activeDateKey must be a valid calendar date in YYYY-MM-DD format or null",
             code: "ValidationError"
           }
         }

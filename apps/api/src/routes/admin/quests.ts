@@ -19,7 +19,7 @@ import type {
   QuestStatus,
   QuestVisibility
 } from "@phark/shared"
-import { requireMentor } from "../../middleware/session"
+import { requireMentor, type AuthContext } from "../../middleware/session"
 import { appRuntime } from "../../runtime"
 import { sanitizeEmbedAllowedOrigins } from "../../services/questSecurity"
 import { isReservedQuestSlug, type QuestScenarioRecord } from "../../services/questService"
@@ -42,6 +42,20 @@ const VALID_OPTIMAL_REGIMES = new Set<QuestOptimalRegime>([
 const VALID_BUILD_REQUEST_STATUSES = new Set(["pending", "processing", "completed", "failed"])
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+export function isValidCalendarDateKey(raw: string): boolean {
+  if (!DATE_KEY_PATTERN.test(raw)) return false
+  const parts = raw.split("-")
+  const year = Number(parts[0])
+  const month = Number(parts[1])
+  const day = Number(parts[2])
+  const dt = new Date(Date.UTC(year, month - 1, day))
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  )
+}
 
 export interface QuestFunnelCounts {
   view: number
@@ -77,10 +91,10 @@ export interface AdminQuestListItem {
   htfTf: string
   mtfTf: string
   ltfTf: string
-  symbol: string
+  symbol: string | null
   assetClass: AssetClass | null
   optimalRegime: QuestOptimalRegime | null
-  regimeTag: string
+  regimeTag: string | null
   mentorNote: string | null
   attemptCount: number
   funnelSummary: QuestFunnelCounts
@@ -123,6 +137,7 @@ export interface AdminQuestRepository {
     status?: QuestStatus
     kind?: QuestKind
     visibility?: QuestVisibility
+    viewerUserId?: string
   }) => Promise<AdminQuestListItem[]>
   findQuestById: (id: string) => Promise<QuestScenarioRecord | null>
   upsertCuratorView: (scenarioId: string, userId: string, viewedAt: Date) => Promise<void>
@@ -142,7 +157,7 @@ export interface AdminQuestRepository {
 
 export type MentorAuthResult =
   | { ok: true; userId: string; isAdmin: boolean; isMentor: boolean }
-  | { ok: false; status: 401 | 403; code: string; error: string }
+  | { ok: false; status: 401 | 403 | 500; code: string; error: string }
 
 export interface CreateAdminQuestRoutesOptions {
   repo?: AdminQuestRepository
@@ -163,6 +178,54 @@ function isPgUniqueViolation(err: unknown): boolean {
   if (!err || typeof err !== "object") return false
   const record = err as { code?: unknown; cause?: { code?: unknown } }
   return record.code === "23505" || record.cause?.code === "23505"
+}
+
+export function mapMentorAuthExit(
+  exit: Exit.Exit<AuthContext, unknown>,
+  isProduction: boolean = process.env.NODE_ENV === "production"
+): MentorAuthResult {
+  if (Exit.isSuccess(exit)) {
+    return {
+      ok: true,
+      userId: exit.value.user.id,
+      isAdmin: exit.value.isAdmin,
+      isMentor: exit.value.isMentor
+    }
+  }
+  const failure = Cause.failureOption(exit.cause)
+  if (failure._tag === "Some" && failure.value !== null && typeof failure.value === "object") {
+    const err = failure.value as { _tag?: unknown; message?: unknown }
+    const tag = typeof err._tag === "string" ? err._tag : "InternalError"
+    const msg = typeof err.message === "string" ? err.message : "Internal server error"
+    if (tag === "UnauthorizedError") {
+      return {
+        ok: false,
+        status: 401,
+        code: "UnauthorizedError",
+        error: msg
+      }
+    }
+    if (tag === "ForbiddenError") {
+      return {
+        ok: false,
+        status: 403,
+        code: "ForbiddenError",
+        error: msg
+      }
+    }
+    return {
+      ok: false,
+      status: 500,
+      code: tag,
+      error: isProduction ? "Internal server error" : msg
+    }
+  }
+  return {
+    ok: false,
+    status: 500,
+    code: "InternalDefect",
+    error: "Unexpected internal error"
+  }
 }
 
 export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepository {
@@ -201,10 +264,10 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
           htfTf: sql<string>`COALESCE(${chartQuestScenarios.blindPayload}->>'htfTf', '')`,
           mtfTf: sql<string>`COALESCE(${chartQuestScenarios.blindPayload}->>'mtfTf', '')`,
           ltfTf: sql<string>`COALESCE(${chartQuestScenarios.blindPayload}->>'ltfTf', '')`,
-          symbol: sql<string>`COALESCE(${chartQuestScenarios.sealedPayload}->>'symbol', '')`,
+          symbol: sql<string | null>`${chartQuestScenarios.sealedPayload}->>'symbol'`,
           assetClass: sql<AssetClass | null>`${chartQuestScenarios.sealedPayload}->>'assetClass'`,
           optimalRegime: sql<QuestOptimalRegime | null>`${chartQuestScenarios.sealedPayload}->>'optimalRegime'`,
-          regimeTag: sql<string>`COALESCE(${chartQuestScenarios.sealedPayload}->>'regimeTag', '')`,
+          regimeTag: sql<string | null>`${chartQuestScenarios.sealedPayload}->>'regimeTag'`,
           mentorNote: sql<string | null>`${chartQuestScenarios.sealedPayload}->>'mentorNote'`
         })
         .from(chartQuestScenarios)
@@ -218,7 +281,10 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
       }
 
       const ids = rows.map((r) => r.id)
-      const [attemptRows, funnelRows] = await Promise.all([
+      const publishedIds = rows.filter((r) => r.status === "published").map((r) => r.id)
+      const shouldCheckViewerSpoilers = Boolean(filters.viewerUserId && publishedIds.length > 0)
+
+      const [attemptRows, funnelRows, viewedRows, viewerAttemptRows] = await Promise.all([
         db
           .select({
             scenarioId: chartQuestAttempts.scenarioId,
@@ -235,7 +301,29 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
           })
           .from(chartQuestFunnelEvents)
           .where(inArray(chartQuestFunnelEvents.scenarioId, ids))
-          .groupBy(chartQuestFunnelEvents.scenarioId, chartQuestFunnelEvents.eventType)
+          .groupBy(chartQuestFunnelEvents.scenarioId, chartQuestFunnelEvents.eventType),
+        shouldCheckViewerSpoilers
+          ? db
+              .select({ scenarioId: chartQuestCuratorViews.scenarioId })
+              .from(chartQuestCuratorViews)
+              .where(
+                and(
+                  eq(chartQuestCuratorViews.userId, filters.viewerUserId!),
+                  inArray(chartQuestCuratorViews.scenarioId, publishedIds)
+                )
+              )
+          : Promise.resolve([] as { scenarioId: string }[]),
+        shouldCheckViewerSpoilers
+          ? db
+              .select({ scenarioId: chartQuestAttempts.scenarioId })
+              .from(chartQuestAttempts)
+              .where(
+                and(
+                  eq(chartQuestAttempts.userId, filters.viewerUserId!),
+                  inArray(chartQuestAttempts.scenarioId, publishedIds)
+                )
+              )
+          : Promise.resolve([] as { scenarioId: string }[])
       ])
 
       const attemptMap = new Map<string, number>()
@@ -252,11 +340,28 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
         funnelMap.set(row.scenarioId, counts)
       }
 
-      return rows.map((row) => ({
-        ...row,
-        attemptCount: attemptMap.get(row.id) ?? 0,
-        funnelSummary: funnelMap.get(row.id) ?? emptyFunnelCounts()
-      }))
+      const viewerUnmaskedPublished = new Set<string>()
+      for (const row of viewedRows) {
+        viewerUnmaskedPublished.add(row.scenarioId)
+      }
+      for (const row of viewerAttemptRows) {
+        viewerUnmaskedPublished.add(row.scenarioId)
+      }
+
+      return rows.map((row) => {
+        const redactLiveSpoiler =
+          row.status === "published" && !viewerUnmaskedPublished.has(row.id)
+        return {
+          ...row,
+          symbol: redactLiveSpoiler ? null : row.symbol,
+          assetClass: redactLiveSpoiler ? null : row.assetClass,
+          optimalRegime: redactLiveSpoiler ? null : row.optimalRegime,
+          regimeTag: redactLiveSpoiler ? null : row.regimeTag,
+          mentorNote: redactLiveSpoiler ? null : row.mentorNote,
+          attemptCount: attemptMap.get(row.id) ?? 0,
+          funnelSummary: funnelMap.get(row.id) ?? emptyFunnelCounts()
+        }
+      })
     },
     findQuestById: async (id) => {
       const [row] = await db
@@ -290,7 +395,12 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
     deleteQuest: async (id) => {
       const deleted = await db
         .delete(chartQuestScenarios)
-        .where(eq(chartQuestScenarios.id, id))
+        .where(
+          and(
+            eq(chartQuestScenarios.id, id),
+            inArray(chartQuestScenarios.status, ["draft", "archived"])
+          )
+        )
         .returning({ id: chartQuestScenarios.id })
       return deleted.length > 0
     },
@@ -349,29 +459,7 @@ export function createPgAdminQuestRepository(db: PharkDatabase): AdminQuestRepos
 
 async function defaultAuthorizeMentor(headers: Headers): Promise<MentorAuthResult> {
   const exit = await appRuntime.runPromiseExit(requireMentor(headers))
-  if (Exit.isSuccess(exit)) {
-    return {
-      ok: true,
-      userId: exit.value.user.id,
-      isAdmin: exit.value.isAdmin,
-      isMentor: exit.value.isMentor
-    }
-  }
-  const failure = Cause.failureOption(exit.cause)
-  if (failure._tag === "Some" && failure.value._tag === "ForbiddenError") {
-    return {
-      ok: false,
-      status: 403,
-      code: "ForbiddenError",
-      error: failure.value.message
-    }
-  }
-  return {
-    ok: false,
-    status: 401,
-    code: "UnauthorizedError",
-    error: "Authentication required"
-  }
+  return mapMentorAuthExit(exit)
 }
 
 function parseOptionalDate(raw: unknown): { ok: true; value: Date | null } | { ok: false } {
@@ -422,7 +510,8 @@ export function createAdminQuestRoutes(options: CreateAdminQuestRoutesOptions = 
           status?: QuestStatus
           kind?: QuestKind
           visibility?: QuestVisibility
-        } = {}
+          viewerUserId: string
+        } = { viewerUserId: auth.userId }
 
         if (query.status !== undefined && query.status !== "") {
           if (!VALID_STATUSES.has(query.status as QuestStatus)) {
@@ -729,15 +818,26 @@ export function createAdminQuestRoutes(options: CreateAdminQuestRoutesOptions = 
             patch.activeDateKey = null
           } else if (
             typeof payload.activeDateKey === "string" &&
-            DATE_KEY_PATTERN.test(payload.activeDateKey.trim())
+            isValidCalendarDateKey(payload.activeDateKey.trim())
           ) {
             patch.activeDateKey = payload.activeDateKey.trim()
           } else {
             set.status = 400
             return {
-              error: "activeDateKey must be in YYYY-MM-DD format or null",
+              error: "activeDateKey must be a valid calendar date in YYYY-MM-DD format or null",
               code: "ValidationError"
             }
+          }
+        }
+
+        const resultingStatus = patch.status ?? existing.status
+        const resultingActiveDateKey =
+          patch.activeDateKey !== undefined ? patch.activeDateKey : existing.activeDateKey
+        if (existing.kind === "daily" && resultingStatus === "scheduled" && !resultingActiveDateKey) {
+          set.status = 400
+          return {
+            error: "Scheduled daily quests require a valid activeDateKey",
+            code: "ValidationError"
           }
         }
 
@@ -819,6 +919,7 @@ export function createAdminQuestRoutes(options: CreateAdminQuestRoutesOptions = 
             set.status = 404
             return { error: "Quest not found", code: "NotFoundError" }
           }
+          await repo.upsertCuratorView(updated.id, auth.userId, now)
           return { quest: updated }
         } catch (err) {
           if (isPgUniqueViolation(err)) {
@@ -857,7 +958,14 @@ export function createAdminQuestRoutes(options: CreateAdminQuestRoutesOptions = 
           }
         }
 
-        await repo.deleteQuest(existing.id)
+        const deleted = await repo.deleteQuest(existing.id)
+        if (!deleted) {
+          set.status = 409
+          return {
+            error: "Quest status changed and can no longer be deleted",
+            code: "ConflictError"
+          }
+        }
         return { deleted: true, id: existing.id }
       },
       { params: questIdParamSchema }
