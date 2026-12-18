@@ -26,6 +26,7 @@ import {
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import { JobQueueService } from "./jobs"
+import { loadUserQuestAttemptsEffect } from "./questService"
 
 const COMMUNITY_CACHE_TTL_MS = 30_000
 
@@ -309,6 +310,7 @@ export function syncUserMilestonesEffect(
       userTrades,
       userPlans,
       userChallengeLinks,
+      userQuestAttempts,
       communitySnapshot
     ] = yield* Effect.all(
       [
@@ -396,6 +398,7 @@ export function syncUserMilestonesEffect(
               .where(eq(weeklyChallengeParticipants.userId, userId)),
           "gamificationUserChallenges"
         ),
+        loadUserQuestAttemptsEffect(userId),
         getCommunityActivitySnapshotEffect(now)
       ],
       { concurrency: "unbounded" }
@@ -591,7 +594,8 @@ export function syncUserMilestonesEffect(
         ch.target,
         ch.weekKey,
         tradeInputs,
-        planInputs
+        planInputs,
+        userQuestAttempts
       )
       if (ev.completed || link.completedAt) {
         completedChallengeRewards.push({
@@ -614,6 +618,7 @@ export function syncUserMilestonesEffect(
       plans: planInputs,
       communityActivity,
       completedChallengeRewards,
+      chartQuestAttempts: userQuestAttempts,
       now
     })
 

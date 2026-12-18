@@ -31,6 +31,7 @@ import {
   toDayKey,
   toMonthKey,
   toWeekKey,
+  type GamificationChartQuestInput,
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
@@ -48,6 +49,7 @@ import {
   tradeMetaFlagsSelection,
   type CommunityActivitySnapshot
 } from "../services/gamification"
+import { loadBulkQuestAttempts } from "../services/questService"
 
 const LEADERBOARD_CACHE_TTL_MS = 30_000
 
@@ -193,7 +195,7 @@ function getLeaderboardSnapshotEffect(now: Date) {
       const optedInUserIds = optedInUsers.map((u) => u.id)
       const allUsersOptedIn = optedInUserIds.length === allUsers.length
 
-      const [allTrades, allCharts, allReviews, allPlans] =
+      const [allTrades, allCharts, allReviews, allPlans, questAttemptsByUser] =
         optedInUserIds.length > 0
           ? await Promise.all([
               allUsersOptedIn
@@ -283,9 +285,22 @@ function getLeaderboardSnapshotEffect(now: Date) {
                       ...planStructuredSelection
                     })
                     .from(tradingPlans)
-                    .where(inArray(tradingPlans.userId, optedInUserIds))
+                    .where(inArray(tradingPlans.userId, optedInUserIds)),
+              loadBulkQuestAttempts(dbService.db, allUsersOptedIn ? "all" : optedInUserIds)
             ])
-          : [[], [], [], []]
+          : ([
+              [],
+              [],
+              [],
+              [],
+              new Map<string, GamificationChartQuestInput[]>()
+            ] as [
+              never[],
+              never[],
+              never[],
+              never[],
+              Map<string, GamificationChartQuestInput[]>
+            ])
 
       const topRoleByUser = new Map<
         string,
@@ -393,6 +408,7 @@ function getLeaderboardSnapshotEffect(now: Date) {
           executionTrigger: pl.isStructured ? "1" : null
         }))
 
+        const uQuestAttempts = questAttemptsByUser.get(u.id) ?? []
         const uCompletedChallengeRewards: {
           rewardPoints: number
           completedInCurrentMonth: boolean
@@ -405,7 +421,8 @@ function getLeaderboardSnapshotEffect(now: Date) {
             ch.target,
             ch.weekKey,
             uTradeInputs,
-            uPlanInputs
+            uPlanInputs,
+            uQuestAttempts
           )
           if (ev.completed || cp.completedAt) {
             uCompletedChallengeRewards.push({
@@ -426,6 +443,7 @@ function getLeaderboardSnapshotEffect(now: Date) {
           plans: uPlanInputs,
           communityActivity: commAct,
           completedChallengeRewards: uCompletedChallengeRewards,
+          chartQuestAttempts: uQuestAttempts,
           now
         })
 

@@ -542,7 +542,8 @@ export const WeeklyChallengeRuleTypeSchema = Schema.Literal(
   "sniper_rr_week",
   "no_trade_patience_week",
   "mentor_submit_week",
-  "structured_plans_week"
+  "structured_plans_week",
+  "chart_quest_week"
 )
 
 export const WeeklyChallengeDifficultySchema = Schema.Literal("standard", "hard", "sovereign")

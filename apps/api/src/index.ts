@@ -31,6 +31,7 @@ import { watchPreviewRoutes } from "./routes/watchPreview"
 import { watchInternalRoutes } from "./routes/watchInternal"
 import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
+import { questRoutes } from "./routes/quests"
 import { evaluateUpcomingEventCountdownAlerts } from "./services/watchAlerts"
 import { closeWatchBus, initWatchBus } from "./services/watchBus"
 import { awaitPendingIngestAlerts } from "./services/watchIngest"
@@ -96,6 +97,8 @@ const quantV1Limiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW
 const ogLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
 const publicApiLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
 const profilePrefLimiter = new SlidingWindowRateLimiter(15, WATCH_RATE_LIMIT_WINDOW_MS)
+const questReadLimiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
+const questSubmitLimiter = new SlidingWindowRateLimiter(15, WATCH_RATE_LIMIT_WINDOW_MS)
 
 export function buildCorsOrigins(
   config: { readonly webUrl: string; readonly terminalUrl: string },
@@ -198,6 +201,10 @@ function isFrameSameOriginPath(pathname: string): boolean {
   return pathname.startsWith("/api/resources/") && pathname.endsWith("/pdf")
 }
 
+function isDynamicEmbedShellPath(pathname: string): boolean {
+  return pathname.startsWith("/api/embed/shell/q/")
+}
+
 function isNoStorePath(pathname: string): boolean {
   if (!pathname.startsWith("/api/")) return false
   if (
@@ -210,7 +217,7 @@ function isNoStorePath(pathname: string): boolean {
   return true
 }
 
-function applyBaselineSecurityHeaders(
+export function applyBaselineSecurityHeaders(
   headers: Record<string, string | number | undefined>,
   pathname: string,
   requestId: string
@@ -218,7 +225,9 @@ function applyBaselineSecurityHeaders(
   headers["x-request-id"] = requestId
   headers["x-content-type-options"] = "nosniff"
   headers["referrer-policy"] = "strict-origin-when-cross-origin"
-  headers["x-frame-options"] = isFrameSameOriginPath(pathname) ? "SAMEORIGIN" : "DENY"
+  if (!isDynamicEmbedShellPath(pathname)) {
+    headers["x-frame-options"] = isFrameSameOriginPath(pathname) ? "SAMEORIGIN" : "DENY"
+  }
   if (process.env.NODE_ENV === "production") {
     headers["strict-transport-security"] = "max-age=31536000; includeSubDomains"
   }
@@ -318,70 +327,28 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
     }
 
     if (pathname.startsWith("/api/auth/") && method === "POST") {
-      return checkRateLimitInOnRequest(
-        authLimiter,
-        request,
-        pathname,
-        set,
-        "Too many authentication requests"
-      )
+      return checkRateLimitInOnRequest(authLimiter, request, pathname, set, "Too many authentication requests")
     }
     if (pathname.startsWith("/api/media/") && method === "POST") {
-      return checkRateLimitInOnRequest(
-        mediaLimiter,
-        request,
-        pathname,
-        set,
-        "Too many media upload requests"
-      )
+      return checkRateLimitInOnRequest(mediaLimiter, request, pathname, set, "Too many media upload requests")
     }
     if (pathname === "/api/watch/compute") {
-      return checkRateLimitInOnRequest(
-        watchComputeLimiter,
-        request,
-        pathname,
-        set,
-        "Too many compute requests"
-      )
+      return checkRateLimitInOnRequest(watchComputeLimiter, request, pathname, set, "Too many compute requests")
     }
     if (pathname.startsWith("/api/watch/quant/")) {
-      return checkRateLimitInOnRequest(
-        watchQuantLimiter,
-        request,
-        pathname,
-        set,
-        "Too many quant requests"
-      )
+      return checkRateLimitInOnRequest(watchQuantLimiter, request, pathname, set, "Too many quant requests")
     }
     if (pathname.startsWith("/api/watch/alerts/")) {
       const limiter = isWatchAlertsReadOnlyPath(pathname, method)
         ? watchAlertsReadLimiter
         : watchAlertsLimiter
-      return checkRateLimitInOnRequest(
-        limiter,
-        request,
-        pathname,
-        set,
-        "Too many alert requests"
-      )
+      return checkRateLimitInOnRequest(limiter, request, pathname, set, "Too many alert requests")
     }
     if (pathname.startsWith("/api/quant/v1/")) {
-      return checkRateLimitInOnRequest(
-        quantV1Limiter,
-        request,
-        pathname,
-        set,
-        "Too many quant API v1 requests"
-      )
+      return checkRateLimitInOnRequest(quantV1Limiter, request, pathname, set, "Too many quant API v1 requests")
     }
     if (pathname.startsWith("/api/og/")) {
-      return checkRateLimitInOnRequest(
-        ogLimiter,
-        request,
-        pathname,
-        set,
-        "Too many OG image requests"
-      )
+      return checkRateLimitInOnRequest(ogLimiter, request, pathname, set, "Too many OG image requests")
     }
     if (
       pathname.startsWith("/api/public/") ||
@@ -389,22 +356,16 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
       pathname === "/api/watch/preview" ||
       pathname === "/api/auth/capabilities"
     ) {
-      return checkRateLimitInOnRequest(
-        publicApiLimiter,
-        request,
-        pathname,
-        set,
-        "Too many public requests"
-      )
+      return checkRateLimitInOnRequest(publicApiLimiter, request, pathname, set, "Too many public requests")
     }
     if (pathname === "/api/gamification/preferences" && method === "PATCH") {
-      return checkRateLimitInOnRequest(
-        profilePrefLimiter,
-        request,
-        pathname,
-        set,
-        "Too many profile preference updates"
-      )
+      return checkRateLimitInOnRequest(profilePrefLimiter, request, pathname, set, "Too many profile preference updates")
+    }
+    if (pathname.startsWith("/api/quests/") && pathname.endsWith("/submit") && method === "POST") {
+      return checkRateLimitInOnRequest(questSubmitLimiter, request, pathname, set, "Too many quest submission requests")
+    }
+    if (pathname.startsWith("/api/quests/") || pathname.startsWith("/api/embed/shell/q/")) {
+      return checkRateLimitInOnRequest(questReadLimiter, request, pathname, set, "Too many quest requests")
     }
   })
   .onError(({ request, path, set, error, code }) => {
@@ -530,6 +491,7 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
   .use(gamificationRoutes)
   .use(adminRoutes)
   .use(ogRoutes)
+  .use(questRoutes)
 
 export type App = typeof app
 

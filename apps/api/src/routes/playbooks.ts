@@ -1,7 +1,15 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, sql } from "drizzle-orm"
-import { DbService, tradeJournals, tradingPlaybooks } from "@phark/db"
+import { and, desc, eq, inArray, sql } from "drizzle-orm"
+import {
+  DbService,
+  chartQuestAttempts,
+  chartQuestScenarios,
+  playbookQuestStudyCases,
+  tradeJournals,
+  tradingPlaybooks,
+  type PharkDatabase
+} from "@phark/db"
 import {
   CreatePlaybookSchema,
   NotFoundError,
@@ -122,6 +130,76 @@ function normalizePlaybookInputs(parsed: {
   return { checklist, charts }
 }
 
+export interface PlaybookQuestStudyCaseItem {
+  id: string
+  playbookId: string
+  attemptId: string
+  lessonNote: string
+  createdAt: Date
+  scenarioSlug: string
+  scenarioTitle: string
+  symbol: string | null
+  regimeTag: string | null
+  action: string
+  outcome: string
+  simulatedR: number
+  compositeScore: number
+}
+
+async function loadPlaybookQuestStudyCases(
+  db: PharkDatabase,
+  userId: string,
+  playbookIds: readonly string[]
+): Promise<Map<string, PlaybookQuestStudyCaseItem[]>> {
+  const map = new Map<string, PlaybookQuestStudyCaseItem[]>()
+  if (playbookIds.length === 0) return map
+
+  const rows = await db
+    .select({
+      id: playbookQuestStudyCases.id,
+      playbookId: playbookQuestStudyCases.playbookId,
+      attemptId: playbookQuestStudyCases.attemptId,
+      lessonNote: playbookQuestStudyCases.lessonNote,
+      createdAt: playbookQuestStudyCases.createdAt,
+      scenarioSlug: chartQuestScenarios.slug,
+      scenarioTitle: chartQuestScenarios.title,
+      symbol: sql<string | null>`${chartQuestScenarios.sealedPayload}->>'symbol'`,
+      regimeTag: sql<string | null>`${chartQuestScenarios.sealedPayload}->>'regimeTag'`,
+      action: chartQuestAttempts.action,
+      outcome: chartQuestAttempts.outcome,
+      simulatedR: chartQuestAttempts.simulatedR,
+      compositeScore: chartQuestAttempts.compositeScore
+    })
+    .from(playbookQuestStudyCases)
+    .innerJoin(
+      chartQuestAttempts,
+      eq(playbookQuestStudyCases.attemptId, chartQuestAttempts.id)
+    )
+    .innerJoin(
+      chartQuestScenarios,
+      eq(chartQuestAttempts.scenarioId, chartQuestScenarios.id)
+    )
+    .where(
+      and(
+        eq(playbookQuestStudyCases.userId, userId),
+        playbookIds.length === 1
+          ? eq(playbookQuestStudyCases.playbookId, playbookIds[0]!)
+          : inArray(playbookQuestStudyCases.playbookId, [...playbookIds])
+      )
+    )
+    .orderBy(desc(playbookQuestStudyCases.createdAt))
+
+  for (const row of rows) {
+    const arr = map.get(row.playbookId)
+    if (arr) {
+      arr.push(row)
+    } else {
+      map.set(row.playbookId, [row])
+    }
+  }
+  return map
+}
+
 export const playbookRoutes = new Elysia({ name: "phark.routes.playbooks", prefix: "/api/playbooks" })
   .get("/", ({ request, set }) =>
     runEffect(
@@ -161,6 +239,16 @@ export const playbookRoutes = new Elysia({ name: "phark.routes.playbooks", prefi
           { concurrency: "unbounded" }
         )
 
+        const studyCasesByPlaybook = yield* dbService.query(
+          (db) =>
+            loadPlaybookQuestStudyCases(
+              db,
+              ctx.user.id,
+              playbooks.map((pb) => pb.id)
+            ),
+          "listPlaybookQuestStudyCases"
+        )
+
         const tradesByPlaybook = new Map<
           string,
           { rMultiple: number | null; planAdherence: string | null }[]
@@ -180,12 +268,78 @@ export const playbookRoutes = new Elysia({ name: "phark.routes.playbooks", prefi
         return {
           playbooks: playbooks.map((pb) => ({
             ...pb,
-            stats: computePlaybookStats(tradesByPlaybook.get(pb.id) ?? [])
+            stats: computePlaybookStats(tradesByPlaybook.get(pb.id) ?? []),
+            questStudyCases: studyCasesByPlaybook.get(pb.id) ?? []
           }))
         }
       }),
       set
     )
+  )
+  .get(
+    "/:id",
+    ({ request, params, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          const dbService = yield* DbService
+
+          const [playbook] = yield* dbService.query(
+            (db) =>
+              db
+                .select()
+                .from(tradingPlaybooks)
+                .where(
+                  and(
+                    eq(tradingPlaybooks.id, params.id),
+                    eq(tradingPlaybooks.userId, ctx.user.id)
+                  )
+                )
+                .limit(1),
+            "getPlaybookDetail"
+          )
+
+          if (!playbook) {
+            return yield* Effect.fail(new NotFoundError({ resource: "Playbook", id: params.id }))
+          }
+
+          const [linkedTrades, studyCasesMap] = yield* Effect.all(
+            [
+              dbService.query(
+                (db) =>
+                  db
+                    .select({
+                      rMultiple: tradeJournals.rMultiple,
+                      planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`
+                    })
+                    .from(tradeJournals)
+                    .where(
+                      and(
+                        eq(tradeJournals.userId, ctx.user.id),
+                        sql`${tradeJournals.metadata}->>'playbookId' = ${params.id}`
+                      )
+                    ),
+                "getPlaybookDetailStats"
+              ),
+              dbService.query(
+                (db) => loadPlaybookQuestStudyCases(db, ctx.user.id, [params.id]),
+                "getPlaybookDetailQuestStudyCases"
+              )
+            ],
+            { concurrency: "unbounded" }
+          )
+
+          return {
+            playbook: {
+              ...playbook,
+              stats: computePlaybookStats(linkedTrades),
+              questStudyCases: studyCasesMap.get(params.id) ?? []
+            }
+          }
+        }),
+        set
+      ),
+    { params: playbookIdParamSchema }
   )
   .post("/", ({ request, body, set }) =>
     runEffect(
@@ -225,7 +379,8 @@ export const playbookRoutes = new Elysia({ name: "phark.routes.playbooks", prefi
         return {
           playbook: {
             ...created!,
-            stats: computePlaybookStats([])
+            stats: computePlaybookStats([]),
+            questStudyCases: []
           }
         }
       }),
@@ -292,27 +447,37 @@ export const playbookRoutes = new Elysia({ name: "phark.routes.playbooks", prefi
             return yield* Effect.fail(new NotFoundError({ resource: "Playbook", id: params.id }))
           }
 
-          const linkedTrades = yield* dbService.query(
-            (db) =>
-              db
-                .select({
-                  rMultiple: tradeJournals.rMultiple,
-                  planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`
-                })
-                .from(tradeJournals)
-                .where(
-                  and(
-                    eq(tradeJournals.userId, ctx.user.id),
-                    sql`${tradeJournals.metadata}->>'playbookId' = ${params.id}`
-                  )
-                ),
-            "getUpdatedPlaybookStats"
+          const [linkedTrades, studyCasesMap] = yield* Effect.all(
+            [
+              dbService.query(
+                (db) =>
+                  db
+                    .select({
+                      rMultiple: tradeJournals.rMultiple,
+                      planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`
+                    })
+                    .from(tradeJournals)
+                    .where(
+                      and(
+                        eq(tradeJournals.userId, ctx.user.id),
+                        sql`${tradeJournals.metadata}->>'playbookId' = ${params.id}`
+                      )
+                    ),
+                "getUpdatedPlaybookStats"
+              ),
+              dbService.query(
+                (db) => loadPlaybookQuestStudyCases(db, ctx.user.id, [params.id]),
+                "getUpdatedPlaybookQuestStudyCases"
+              )
+            ],
+            { concurrency: "unbounded" }
           )
 
           return {
             playbook: {
               ...updated,
-              stats: computePlaybookStats(linkedTrades)
+              stats: computePlaybookStats(linkedTrades),
+              questStudyCases: studyCasesMap.get(params.id) ?? []
             }
           }
         }),

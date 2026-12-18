@@ -24,11 +24,13 @@ import {
   shiftPeriodKey,
   toDayKey,
   toWeekKey,
+  type GamificationChartQuestInput,
   type GamificationPlanInput,
   type GamificationTradeInput,
   type WeeklyChallengeDifficulty,
   type WeeklyChallengeEvaluation,
-  type WeeklyChallengeRuleType
+  type WeeklyChallengeRuleType,
+  type WeeklyChallengeTemplate
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { decodeBody, runEffect } from "../runtime"
@@ -39,6 +41,21 @@ import {
   syncUserMilestonesEffect,
   toSyntheticTradeMetadata
 } from "../services/gamification"
+import { loadBulkQuestAttempts } from "../services/questService"
+
+export const CHART_QUEST_WEEK_TEMPLATE: WeeklyChallengeTemplate = {
+  slug: "blind-mtf-sprint-4",
+  titleId: "Blind MTF Sprint 4",
+  titleEn: "Blind MTF Sprint 4",
+  descriptionId:
+    "Selesaikan 4 Blind Chart Quest dengan skor Process + Calibration >= 53 minggu ini.",
+  descriptionEn:
+    "Complete 4 Blind Chart Quests with Process + Calibration score >= 53 this week.",
+  ruleType: "chart_quest_week",
+  target: 4,
+  difficulty: "standard",
+  rewardPoints: 160
+}
 
 const CHALLENGES_CACHE_TTL_MS = 25_000
 const MAX_CHALLENGES_CACHE_ENTRIES = 32
@@ -137,11 +154,13 @@ async function fetchScopedUserActivityForWeek(
 ): Promise<{
   tradesByUser: Map<string, GamificationTradeInput[]>
   plansByUser: Map<string, GamificationPlanInput[]>
+  questAttemptsByUser: Map<string, GamificationChartQuestInput[]>
 }> {
   const tradesByUser = new Map<string, GamificationTradeInput[]>()
   const plansByUser = new Map<string, GamificationPlanInput[]>()
+  const emptyQuests = new Map<string, GamificationChartQuestInput[]>()
   if (userIds.length === 0) {
-    return { tradesByUser, plansByUser }
+    return { tradesByUser, plansByUser, questAttemptsByUser: emptyQuests }
   }
 
   const { weekStart, weekEnd, dayKeys } = getWeekWindow(weekKey)
@@ -154,7 +173,7 @@ async function fetchScopedUserActivityForWeek(
       ? eq(tradingPlans.userId, userIds[0])
       : inArray(tradingPlans.userId, userIds)
 
-  const [weekTrades, weekPlans] = await Promise.all([
+  const [weekTrades, weekPlans, questAttemptsByUser] = await Promise.all([
     db
       .select({
         id: tradeJournals.id,
@@ -200,7 +219,8 @@ async function fetchScopedUserActivityForWeek(
             )
           )
         )
-      )
+      ),
+    loadBulkQuestAttempts(db, userIds, { since: weekStart, until: weekEnd })
   ])
 
   const tradeIds = weekTrades.map((tr) => tr.id)
@@ -265,7 +285,7 @@ async function fetchScopedUserActivityForWeek(
     }
   }
 
-  return { tradesByUser, plansByUser }
+  return { tradesByUser, plansByUser, questAttemptsByUser }
 }
 
 export function ensureWeekChallengesSeeded(weekKey: string) {
@@ -287,7 +307,10 @@ export function ensureWeekChallengesSeeded(weekKey: string) {
       return
     }
 
-    const templates = getRotatingWeeklyChallengeTemplates(weekKey)
+    const rotatingTemplates = getRotatingWeeklyChallengeTemplates(weekKey)
+    const templates = rotatingTemplates.some((tpl) => tpl.ruleType === "chart_quest_week")
+      ? rotatingTemplates
+      : [...rotatingTemplates, CHART_QUEST_WEEK_TEMPLATE]
     if (templates.length > 0) {
       yield* dbService.query(
         (db) =>
@@ -402,7 +425,8 @@ function getWeekChallengesSnapshotEffect(selectedWeekKey: string, currentWeekKey
               [],
               {
                 tradesByUser: new Map<string, GamificationTradeInput[]>(),
-                plansByUser: new Map<string, GamificationPlanInput[]>()
+                plansByUser: new Map<string, GamificationPlanInput[]>(),
+                questAttemptsByUser: new Map<string, GamificationChartQuestInput[]>()
               }
             ]
 
@@ -445,7 +469,8 @@ function getWeekChallengesSnapshotEffect(selectedWeekKey: string, currentWeekKey
               ch.target,
               ch.weekKey,
               activity.tradesByUser.get(pr.userId) ?? [],
-              activity.plansByUser.get(pr.userId) ?? []
+              activity.plansByUser.get(pr.userId) ?? [],
+              activity.questAttemptsByUser.get(pr.userId) ?? []
             )
             return {
               userId: pr.userId,
@@ -560,6 +585,7 @@ export const challengeRoutes = new Elysia({
 
           const myTrades = selfActivity?.tradesByUser.get(ctx.user.id) ?? []
           const myPlans = selfActivity?.plansByUser.get(ctx.user.id) ?? []
+          const myQuestAttempts = selfActivity?.questAttemptsByUser.get(ctx.user.id) ?? []
 
           const enrichedChallenges = []
           const newlyCompletedChallengeIds: string[] = []
@@ -571,7 +597,14 @@ export const challengeRoutes = new Elysia({
             const myPart = chParts.find((p) => p.userId === ctx.user.id) ?? null
             const myEval = myPart
               ? myPart.evaluation
-              : evaluateWeeklyChallenge(ruleType, ch.target, ch.weekKey, myTrades, myPlans)
+              : evaluateWeeklyChallenge(
+                  ruleType,
+                  ch.target,
+                  ch.weekKey,
+                  myTrades,
+                  myPlans,
+                  myQuestAttempts
+                )
 
             if (myPart && myEval.completed && !myPart.completedAt) {
               newlyCompletedChallengeIds.push(ch.id)
@@ -682,7 +715,8 @@ export const challengeRoutes = new Elysia({
           ch.target,
           ch.weekKey,
           activity.tradesByUser.get(ctx.user.id) ?? [],
-          activity.plansByUser.get(ctx.user.id) ?? []
+          activity.plansByUser.get(ctx.user.id) ?? [],
+          activity.questAttemptsByUser.get(ctx.user.id) ?? []
         )
 
         const completedAt = evaluation.completed ? new Date() : null
