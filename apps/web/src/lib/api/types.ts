@@ -420,6 +420,22 @@ export interface PlaybookStats {
   onPlanPct: number | null
 }
 
+export interface PlaybookQuestStudyCaseRecord {
+  id: string
+  playbookId: string
+  attemptId: string
+  lessonNote: string
+  createdAt: string
+  scenarioSlug: string
+  scenarioTitle: string
+  symbol: string | null
+  regimeTag: string | null
+  action: string
+  outcome: string
+  simulatedR: number
+  compositeScore: number
+}
+
 export interface PlaybookRecord {
   id: string
   userId: string
@@ -436,6 +452,7 @@ export interface PlaybookRecord {
   createdAt: string
   updatedAt: string
   stats: PlaybookStats
+  questStudyCases?: PlaybookQuestStudyCaseRecord[]
 }
 
 export interface JournalLinkedPlan {

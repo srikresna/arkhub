@@ -83,6 +83,24 @@ const AdminContentPage = lazy(() =>
 const AdminSyncLogsPage = lazy(() =>
   import("./pages/AdminSyncLogsPage").then((m) => ({ default: m.AdminSyncLogsPage }))
 )
+const PublicQuestHubPage = lazy(() =>
+  import("./pages/PublicQuestHubPage").then((m) => ({ default: m.PublicQuestHubPage }))
+)
+const PublicQuestPage = lazy(() =>
+  import("./pages/PublicQuestPage").then((m) => ({ default: m.PublicQuestPage }))
+)
+const EmbedQuestPage = lazy(() =>
+  import("./pages/EmbedQuestPage").then((m) => ({ default: m.EmbedQuestPage }))
+)
+const TmaQuestPage = lazy(() =>
+  import("./pages/TmaQuestPage").then((m) => ({ default: m.TmaQuestPage }))
+)
+const MemberQuestPage = lazy(() =>
+  import("./pages/MemberQuestPage").then((m) => ({ default: m.MemberQuestPage }))
+)
+const AdminQuestsPage = lazy(() =>
+  import("./pages/AdminQuestsPage").then((m) => ({ default: m.AdminQuestsPage }))
+)
 
 function createDefaultQueryClient() {
   return new QueryClient({
@@ -135,11 +153,13 @@ function RouteTitleSync() {
     const titleMap: [string, string][] = [
       ["/auth/login", t.auth.loginTitle],
       ["/auth/register", t.auth.registerTitle],
+      ["/q", "Daily Chart Quest"],
       ["/app/journal/new", t.desk.logNewTrade],
       ["/app/journal", t.nav.journal],
       ["/app/sessions", t.nav.sessions],
       ["/app/plans", t.nav.plans],
       ["/app/playbooks", t.nav.playbooks],
+      ["/app/quest", "Daily Quest"],
       ["/app/community-plans", t.nav.communityPlans],
       ["/app/challenges", t.nav.challenges],
       ["/app/leaderboard", t.nav.leaderboard],
@@ -148,6 +168,7 @@ function RouteTitleSync() {
       ["/app/library", t.nav.library],
       ["/app/settings", t.nav.settings],
       ["/app", t.nav.desk],
+      ["/admin/quests", "Quest Curator"],
       ["/admin/members", t.nav.members],
       ["/admin/roles", t.nav.roles],
       ["/admin/reviews", t.nav.reviews],
@@ -188,10 +209,12 @@ function ProtectedLayout() {
 function RoleGuard({
   requireAdmin = false,
   requireMentor = false,
+  requireMentorOrAdmin = false,
   children
 }: {
   requireAdmin?: boolean
   requireMentor?: boolean
+  requireMentorOrAdmin?: boolean
   children: ReactNode
 }) {
   const { me } = useApp()
@@ -204,7 +227,24 @@ function RoleGuard({
     return <Navigate to="/app" replace />
   }
 
+  if (requireMentorOrAdmin && !(me?.isMentor || me?.isAdmin)) {
+    return <Navigate to="/app" replace />
+  }
+
   return <>{children}</>
+}
+
+function AppRuntimeLayout() {
+  return (
+    <AppProvider>
+      <ToastProvider>
+        <RouteTitleSync />
+        <Suspense fallback={<RouteFallback fullPage />}>
+          <Outlet />
+        </Suspense>
+      </ToastProvider>
+    </AppProvider>
+  )
 }
 
 export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
@@ -215,88 +255,119 @@ export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
 
   return (
     <QueryClientProvider client={resolvedQueryClient}>
-      <AppProvider>
-        <ToastProvider>
-          <BrowserRouter useTransitions={false}>
-            <RouteTitleSync />
-            <Suspense fallback={<RouteFallback fullPage />}>
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/auth/login" element={<AuthPage mode="login" />} />
-                <Route path="/auth/register" element={<AuthPage mode="register" />} />
-                <Route path="/j/:slug" element={<PublicJournalPage />} />
+      <BrowserRouter useTransitions={false}>
+        <Routes>
+          <Route
+            path="/embed/q/:slug"
+            element={
+              <Suspense fallback={<div className="min-h-[320px] w-full" />}>
+                <EmbedQuestPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/tma/quest"
+            element={
+              <Suspense fallback={<div className="min-h-dvh w-full" />}>
+                <TmaQuestPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/tma/quest/:slug"
+            element={
+              <Suspense fallback={<div className="min-h-dvh w-full" />}>
+                <TmaQuestPage />
+              </Suspense>
+            }
+          />
 
-                <Route path="/p/:handle" element={<PublicProfilePage />} />
+          <Route element={<AppRuntimeLayout />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth/login" element={<AuthPage mode="login" />} />
+            <Route path="/auth/register" element={<AuthPage mode="register" />} />
+            <Route path="/j/:slug" element={<PublicJournalPage />} />
+            <Route path="/p/:handle" element={<PublicProfilePage />} />
+            <Route path="/q" element={<PublicQuestHubPage />} />
+            <Route path="/q/:slug" element={<PublicQuestPage />} />
 
-                <Route element={<ProtectedLayout />}>
-                  <Route path="/app" element={<CommandDeskPage />} />
-                  <Route path="/app/journal" element={<JournalPage />} />
-                  <Route path="/app/journal/new" element={<JournalFormPage />} />
-                  <Route path="/app/journal/:id/edit" element={<JournalFormPage />} />
-                  <Route path="/app/journal/:id/share" element={<JournalSharePage />} />
-                  <Route path="/app/journal/:id" element={<JournalDetailPage />} />
-                  <Route path="/app/sessions" element={<SessionsPage />} />
-                  <Route path="/app/plans" element={<PlansPage />} />
-                  <Route path="/app/playbooks" element={<PlaybooksPage />} />
-                  <Route path="/app/community-plans" element={<CommunityPlansPage />} />
-                  <Route path="/app/challenges" element={<ChallengesPage />} />
-                  <Route path="/app/leaderboard" element={<LeaderboardPage />} />
-                  <Route path="/app/profile" element={<ProfilePage />} />
-                  <Route path="/app/profile/:userId" element={<ProfilePage />} />
-                  <Route path="/app/progress" element={<Navigate to="/app/profile" replace />} />
-                  <Route path="/app/schedule" element={<SchedulePage />} />
-                  <Route path="/app/library" element={<LibraryPage />} />
-                  <Route path="/app/library/:id" element={<LibraryDetailPage />} />
-                  <Route path="/app/settings" element={<SettingsPage />} />
+            <Route element={<ProtectedLayout />}>
+              <Route path="/app" element={<CommandDeskPage />} />
+              <Route path="/app/journal" element={<JournalPage />} />
+              <Route path="/app/journal/new" element={<JournalFormPage />} />
+              <Route path="/app/journal/:id/edit" element={<JournalFormPage />} />
+              <Route path="/app/journal/:id/share" element={<JournalSharePage />} />
+              <Route path="/app/journal/:id" element={<JournalDetailPage />} />
+              <Route path="/app/sessions" element={<SessionsPage />} />
+              <Route path="/app/plans" element={<PlansPage />} />
+              <Route path="/app/playbooks" element={<PlaybooksPage />} />
+              <Route path="/app/quest" element={<MemberQuestPage />} />
+              <Route path="/app/quest/:slug" element={<MemberQuestPage />} />
+              <Route path="/app/community-plans" element={<CommunityPlansPage />} />
+              <Route path="/app/challenges" element={<ChallengesPage />} />
+              <Route path="/app/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/app/profile" element={<ProfilePage />} />
+              <Route path="/app/profile/:userId" element={<ProfilePage />} />
+              <Route path="/app/progress" element={<Navigate to="/app/profile" replace />} />
+              <Route path="/app/schedule" element={<SchedulePage />} />
+              <Route path="/app/library" element={<LibraryPage />} />
+              <Route path="/app/library/:id" element={<LibraryDetailPage />} />
+              <Route path="/app/settings" element={<SettingsPage />} />
 
-                  <Route
-                    path="/admin/members"
-                    element={
-                      <RoleGuard requireAdmin>
-                        <AdminMembersPage />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route
-                    path="/admin/roles"
-                    element={
-                      <RoleGuard requireAdmin>
-                        <AdminRolesPage />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route
-                    path="/admin/reviews"
-                    element={
-                      <RoleGuard requireMentor>
-                        <AdminReviewsPage />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route
-                    path="/admin/content"
-                    element={
-                      <RoleGuard requireAdmin>
-                        <AdminContentPage />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route
-                    path="/admin/sync-logs"
-                    element={
-                      <RoleGuard requireAdmin>
-                        <AdminSyncLogsPage />
-                      </RoleGuard>
-                    }
-                  />
-                </Route>
+              <Route
+                path="/admin/quests"
+                element={
+                  <RoleGuard requireMentorOrAdmin>
+                    <AdminQuestsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin/members"
+                element={
+                  <RoleGuard requireAdmin>
+                    <AdminMembersPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin/roles"
+                element={
+                  <RoleGuard requireAdmin>
+                    <AdminRolesPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin/reviews"
+                element={
+                  <RoleGuard requireMentor>
+                    <AdminReviewsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin/content"
+                element={
+                  <RoleGuard requireAdmin>
+                    <AdminContentPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin/sync-logs"
+                element={
+                  <RoleGuard requireAdmin>
+                    <AdminSyncLogsPage />
+                  </RoleGuard>
+                }
+              />
+            </Route>
 
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </ToastProvider>
-      </AppProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </QueryClientProvider>
   )
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowRight,
+  BookmarkSimple,
   CheckCircle,
   Images,
   ListChecks,
@@ -525,6 +526,80 @@ export function PlaybooksPage() {
                         ) : null}
                       </div>
                     ) : null}
+                    {(pb.questStudyCases?.length ?? 0) > 0 ? (
+                      <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-mono-num inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                            <BookmarkSimple size={12} weight="fill" aria-hidden="true" />
+                            <span>
+                              {isId ? "Studi Kasus Quest" : "Quest Study Cases"} (
+                              {pb.questStudyCases!.length})
+                            </span>
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          {(isExpanded
+                            ? pb.questStudyCases!
+                            : pb.questStudyCases!.slice(0, 2)
+                          ).map((sc) => (
+                            <div
+                              key={sc.id}
+                              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
+                                    {sc.symbol || sc.scenarioTitle}
+                                  </span>
+                                  {sc.regimeTag ? (
+                                    <Badge tone="neutral">{sc.regimeTag}</Badge>
+                                  ) : null}
+                                  <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                                    {new Date(sc.createdAt).toLocaleDateString(
+                                      isId ? "id-ID" : "en-US",
+                                      { day: "2-digit", month: "short", year: "numeric" }
+                                    )}
+                                  </span>
+                                </div>
+                                <div className="font-mono-num flex items-center gap-2">
+                                  <span
+                                    className={cn(
+                                      "font-semibold",
+                                      sc.simulatedR > 0
+                                        ? "text-[var(--semantic-profit)]"
+                                        : sc.simulatedR < 0
+                                          ? "text-[var(--semantic-loss)]"
+                                          : "text-[var(--ink-secondary)]"
+                                    )}
+                                  >
+                                    {sc.simulatedR > 0 ? "+" : ""}
+                                    {sc.simulatedR.toFixed(2)}R
+                                  </span>
+                                  <span className="text-[11px] text-[var(--accent-phi)]">
+                                    {sc.compositeScore}/100
+                                  </span>
+                                </div>
+                              </div>
+                              <p className="mt-1.5 whitespace-pre-line leading-relaxed text-[var(--ink-secondary)]">
+                                {sc.lessonNote}
+                              </p>
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <span className="truncate text-[11px] text-[var(--ink-muted)]">
+                                  {sc.scenarioTitle}
+                                </span>
+                                <Link
+                                  to={`/app/quest/${encodeURIComponent(sc.scenarioSlug)}`}
+                                  className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--accent-phi)] hover:underline"
+                                >
+                                  <span>{isId ? "Buka Quest" : "Open Quest"}</span>
+                                  <ArrowRight size={11} aria-hidden="true" />
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
@@ -533,6 +608,12 @@ export function PlaybooksPage() {
                         <ListChecks size={13} aria-hidden="true" />
                         {pb.checklistItems.length} {isId ? "checklist" : "checks"}
                       </span>
+                      {(pb.questStudyCases?.length ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 font-mono-num text-[var(--accent-phi)]">
+                          <BookmarkSimple size={13} weight="fill" aria-hidden="true" />
+                          {pb.questStudyCases!.length}
+                        </span>
+                      ) : null}
                       {pb.exampleCharts.length > 0 ? (
                         <span className="inline-flex items-center gap-1 font-mono-num">
                           <Images size={13} aria-hidden="true" />

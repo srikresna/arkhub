@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import {
-  ArrowSquareOut, BookOpenText, Books, CalendarBlank, CaretDown, ChartLineUp, Clock, Compass, Flame,
+  ArrowSquareOut, BookOpenText, Books, CalendarBlank, CaretDown, ChartLineUp, Clock, Compass, Crosshair, Flame,
   FolderSimpleUser, GearSix, GlobeHemisphereWest, Key, List, ListChecks, Notebook, Pulse,
   SidebarSimple, SignOut, SlidersHorizontal, TerminalWindow, Tray, Trophy, UserCircle, X
 } from "@phosphor-icons/react"
@@ -96,6 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       id: "arena",
       label: t.nav.communityArenaGroup,
       items: [
+        { to: "/app/quest", label: "Daily Quest", icon: Crosshair },
         { to: "/app/community-plans", label: t.nav.communityPlans, icon: GlobeHemisphereWest },
         { to: "/app/challenges", label: t.nav.challenges, icon: Flame },
         { to: "/app/leaderboard", label: t.nav.leaderboard, icon: Trophy }
@@ -113,6 +114,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const adminLinks: NavItem[] = [
     ...(me?.isMentor ? [{ to: "/admin/reviews", label: t.nav.reviews, icon: Tray }] : []),
+    ...(me?.isMentor || me?.isAdmin
+      ? [{ to: "/admin/quests", label: locale === "id" ? "Kurasi Quest" : "Quests", icon: Crosshair }]
+      : []),
     ...(me?.isAdmin
       ? [
           { to: "/admin/members", label: t.nav.members, icon: FolderSimpleUser },

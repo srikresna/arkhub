@@ -196,16 +196,30 @@ export function QuestScorecardHub({
 
   const claimHref = useMemo(() => {
     const cleanOrigin = resolvedOrigin.replace(/\/+$/, "")
-    if (guestClaimToken) {
-      return `${cleanOrigin}/auth?claimQuestToken=${encodeURIComponent(guestClaimToken)}&next=${encodeURIComponent(`/q/${quest.slug}`)}`
+    const safeSlug = encodeURIComponent(quest.slug)
+    if (mode === "embed") {
+      if (guestClaimToken) {
+        return `${cleanOrigin}/q/${safeSlug}?claim=${encodeURIComponent(guestClaimToken)}`
+      }
+      return `${cleanOrigin}/q/${safeSlug}`
     }
-    return `${cleanOrigin}/auth?next=${encodeURIComponent(`/q/${quest.slug}`)}`
-  }, [resolvedOrigin, guestClaimToken, quest.slug])
+    if (guestClaimToken) {
+      return `${cleanOrigin}/q/${safeSlug}?claim=${encodeURIComponent(guestClaimToken)}`
+    }
+    return `${cleanOrigin}/auth/login?returnTo=${encodeURIComponent(`/q/${quest.slug}`)}`
+  }, [resolvedOrigin, guestClaimToken, quest.slug, mode])
 
   const signInHref = useMemo(() => {
     const cleanOrigin = resolvedOrigin.replace(/\/+$/, "")
-    return `${cleanOrigin}/auth?next=${encodeURIComponent(`/q/${quest.slug}`)}`
-  }, [resolvedOrigin, quest.slug])
+    const safeSlug = encodeURIComponent(quest.slug)
+    if (mode === "embed") {
+      if (guestClaimToken) {
+        return `${cleanOrigin}/q/${safeSlug}?claim=${encodeURIComponent(guestClaimToken)}`
+      }
+      return `${cleanOrigin}/q/${safeSlug}`
+    }
+    return `${cleanOrigin}/auth/login?returnTo=${encodeURIComponent(`/q/${quest.slug}`)}`
+  }, [resolvedOrigin, quest.slug, mode, guestClaimToken])
 
   const handleCopyShare = async () => {
     const shareText = buildSpoilerFreeShareText({
@@ -766,11 +780,17 @@ export function QuestScorecardHub({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <p className="text-xs text-[var(--ink-secondary)]">{dict.debriefGuestPrompt}</p>
-                <Button asChild size="sm" variant="secondary">
-                  <a href={signInHref} {...externalLinkProps}>
+                {onClaimGuest && mode !== "embed" && guestClaimToken ? (
+                  <Button type="button" size="sm" variant="secondary" onClick={onClaimGuest}>
                     {dict.debriefSignInCta}
-                  </a>
-                </Button>
+                  </Button>
+                ) : (
+                  <Button asChild size="sm" variant="secondary">
+                    <a href={signInHref} {...externalLinkProps}>
+                      {dict.debriefSignInCta}
+                    </a>
+                  </Button>
+                )}
               </div>
             )}
 
