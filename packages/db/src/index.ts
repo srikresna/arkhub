@@ -1,5 +1,7 @@
 export * from "./schema"
+export * from "./questSchema"
 export * from "./client"
 export * from "./bootstrap"
 export * from "./watchBootstrap"
+export * from "./questBootstrap"
 export * from "./migrate"
