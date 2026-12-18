@@ -4,6 +4,10 @@ import type {
   PlanReviewOutcome,
   TradeMetadata
 } from "./schemas"
+import {
+  computeQuestSingleAttemptPhi,
+  type GamificationChartQuestInput
+} from "./chartQuest"
 
 export interface PhiRankDefinition {
   level: number
@@ -135,6 +139,7 @@ export interface GamificationUserInput {
   plans?: GamificationPlanInput[]
   communityActivity?: GamificationCommunityActivityInput
   completedChallengeRewards?: GamificationChallengeRewardInput[]
+  chartQuestAttempts?: GamificationChartQuestInput[]
   now?: Date
 }
 
@@ -226,6 +231,16 @@ export interface AdherenceBucketStats {
   totalR: number
 }
 
+export interface GamificationQuestStats {
+  totalCompleted: number
+  questStreak: number
+  longestQuestStreak: number
+  streakFreezesAvailable: number
+  rolling20Brier: number | null
+  avgProcessScore: number | null
+  todayDailyQuestDone: boolean
+}
+
 export interface GamificationSummary {
   phiPoints: number
   monthlyPhiPoints: number
@@ -249,6 +264,7 @@ export interface GamificationSummary {
   weeklyQuests: GamificationQuestResult[]
   communityQuests: GamificationQuestResult[]
   badges: GamificationBadgeResult[]
+  questStats: GamificationQuestStats
   stats: {
     totalTrades: number
     completeTrades: number
@@ -285,6 +301,7 @@ export type WeeklyChallengeRuleType =
   | "no_trade_patience_week"
   | "mentor_submit_week"
   | "structured_plans_week"
+  | "chart_quest_week"
 
 export interface WeeklyChallengeTemplate {
   slug: string
@@ -534,7 +551,8 @@ export function evaluateWeeklyChallenge(
   target: number,
   weekKey: string,
   trades: GamificationTradeInput[],
-  plans: GamificationPlanInput[]
+  plans: GamificationPlanInput[],
+  chartQuestAttempts: GamificationChartQuestInput[] = []
 ): WeeklyChallengeEvaluation {
   const weekTrades = trades.filter((tr) => toWeekKey(toDate(tr.openedAt)) === weekKey)
   const weekPlans = plans.filter((pl) => {
@@ -656,6 +674,22 @@ export function evaluateWeeklyChallenge(
       disqualified: false,
       statusDetailId: `${subCount}/${target} jurnal diajukan ke Review Mentor.`,
       statusDetailEn: `${subCount}/${target} journals submitted for Mentor Review.`
+    }
+  }
+
+  if (ruleType === "chart_quest_week") {
+    const qualifiedCount = chartQuestAttempts.filter(
+      (a) =>
+        toWeekKey(toDate(a.effectiveAt)) === weekKey &&
+        a.processScore + a.calibrationScore >= 53
+    ).length
+    return {
+      progress: Math.min(qualifiedCount, target),
+      target,
+      completed: qualifiedCount >= target,
+      disqualified: false,
+      statusDetailId: `${qualifiedCount}/${target} Blind Chart Quest dengan skor Process + Calibration >= 53 minggu ini.`,
+      statusDetailEn: `${qualifiedCount}/${target} Blind Chart Quests with Process + Calibration >= 53 this week.`
     }
   }
 
@@ -1029,6 +1063,126 @@ export function computeUserGamification(input: GamificationUserInput): Gamificat
     }
   }
 
+  const chartQuestAttempts = input.chartQuestAttempts ?? []
+  const questPhiByDay = new Map<string, number[]>()
+  const completedDailyQuestWeekdays = new Set<string>()
+  let todayDailyQuestDone = false
+  let fullMtfQuestCount = 0
+  let goodNoTradeQuestCount = 0
+  let totalQuestProcessScore = 0
+
+  for (const attempt of chartQuestAttempts) {
+    const effectiveDate = toDate(attempt.effectiveAt)
+    const effectiveDayKey = toDayKey(effectiveDate)
+    const attemptPhi = computeQuestSingleAttemptPhi(attempt)
+    const dayScores = questPhiByDay.get(effectiveDayKey)
+    if (dayScores) {
+      dayScores.push(attemptPhi)
+    } else {
+      questPhiByDay.set(effectiveDayKey, [attemptPhi])
+    }
+
+    totalQuestProcessScore += attempt.processScore
+    if (attempt.timeframesCount >= 3) fullMtfQuestCount += 1
+    if (attempt.outcome === "no_trade_good") goodNoTradeQuestCount += 1
+
+    if (attempt.scenarioKind === "daily" && attempt.activeDateKey === todayKey) {
+      todayDailyQuestDone = true
+    }
+
+    if (
+      attempt.scenarioKind === "daily" &&
+      attempt.activeDateKey &&
+      attempt.activeDateKey === effectiveDayKey &&
+      attempt.activeDateKey <= todayKey
+    ) {
+      const activeDate = new Date(`${attempt.activeDateKey}T00:00:00Z`)
+      if (!Number.isNaN(activeDate.getTime()) && !isWeekendUtc(activeDate)) {
+        completedDailyQuestWeekdays.add(attempt.activeDateKey)
+      }
+    }
+  }
+
+  for (const [dayKey, dayScores] of questPhiByDay.entries()) {
+    dayScores.sort((a, b) => b - a)
+    const cappedDayPhi = dayScores.slice(0, 2).reduce((acc, v) => acc + v, 0)
+    totalPoints += cappedDayPhi
+    if (dayKey.startsWith(currentMonthPrefix)) {
+      monthlyPoints += cappedDayPhi
+    }
+  }
+
+  let questStreak = 0
+  let longestQuestStreak = 0
+  let streakFreezesAvailable = 0
+
+  if (completedDailyQuestWeekdays.size > 0) {
+    const sortedQuestDays = Array.from(completedDailyQuestWeekdays).sort()
+    const questCursor = new Date(`${sortedQuestDays[0]}T00:00:00Z`)
+    const questEnd = new Date(`${todayKey}T00:00:00Z`)
+    let consecutiveForFreeze = 0
+
+    while (questCursor.getTime() <= questEnd.getTime()) {
+      if (!isWeekendUtc(questCursor)) {
+        const dk = toDayKey(questCursor)
+        if (completedDailyQuestWeekdays.has(dk)) {
+          questStreak += 1
+          if (questStreak > longestQuestStreak) {
+            longestQuestStreak = questStreak
+          }
+          consecutiveForFreeze += 1
+          if (consecutiveForFreeze >= 5) {
+            streakFreezesAvailable = Math.min(2, streakFreezesAvailable + 1)
+            consecutiveForFreeze = 0
+          }
+        } else if (dk < todayKey) {
+          if (streakFreezesAvailable > 0) {
+            streakFreezesAvailable -= 1
+            consecutiveForFreeze = 0
+          } else {
+            questStreak = 0
+            consecutiveForFreeze = 0
+          }
+        }
+      }
+      questCursor.setUTCDate(questCursor.getUTCDate() + 1)
+    }
+  }
+
+  const brierEligibleAttempts = chartQuestAttempts
+    .filter((a): a is GamificationChartQuestInput & { brierScore: number } => a.brierScore !== null)
+    .sort((a, b) => toDate(a.effectiveAt).getTime() - toDate(b.effectiveAt).getTime())
+
+  let calibratedCheckpoints = 0
+  let rolling20Brier: number | null = null
+
+  if (brierEligibleAttempts.length >= 20) {
+    for (let i = 19; i < brierEligibleAttempts.length; i++) {
+      let sum = 0
+      for (let j = i - 19; j <= i; j++) {
+        sum += brierEligibleAttempts[j].brierScore
+      }
+      const mean = sum / 20
+      if (Number(mean.toFixed(6)) <= 0.2) {
+        calibratedCheckpoints += 1
+      }
+      if (i === brierEligibleAttempts.length - 1) {
+        rolling20Brier = Number(mean.toFixed(4))
+      }
+    }
+  } else if (brierEligibleAttempts.length > 0) {
+    let sum = 0
+    for (const a of brierEligibleAttempts) {
+      sum += a.brierScore
+    }
+    rolling20Brier = Number((sum / brierEligibleAttempts.length).toFixed(4))
+  }
+
+  const avgQuestProcessScore =
+    chartQuestAttempts.length > 0
+      ? Number((totalQuestProcessScore / chartQuestAttempts.length).toFixed(2))
+      : null
+
   const sortedDayKeys = Array.from(activeDaysMode.keys()).sort()
   let longestDailyStreak = 0
   let runningDay = 0
@@ -1162,6 +1316,19 @@ export function computeUserGamification(input: GamificationUserInput): Gamificat
       completed: todayOnPlanTrades + todayNoTradeReviews >= 1,
       rewardPoints: 25,
       actionPath: "/app/journal/new"
+    },
+    {
+      id: "daily_chart_quest",
+      scope: "daily",
+      titleId: "Selesaikan Blind MTF Quest Hari Ini",
+      titleEn: "Complete Today's Blind MTF Quest",
+      descriptionId: "Analisis chart blind HTF/MTF/LTF, tetapkan ticket & confidence, lalu buka reveal.",
+      descriptionEn: "Analyze today's blind HTF/MTF/LTF setup, commit your ticket & confidence, and reveal.",
+      progress: todayDailyQuestDone ? 1 : 0,
+      target: 1,
+      completed: todayDailyQuestDone,
+      rewardPoints: 25,
+      actionPath: "/app/quest"
     }
   ]
 
@@ -1498,6 +1665,42 @@ export function computeUserGamification(input: GamificationUserInput): Gamificat
       metricValue: communityContributionUnits,
       tierTargets: [3, 10, 25, 60, 120],
       tierRewards: [60, 150, 320, 620, 1150]
+    }),
+    buildTieredBadge({
+      id: "blind_tape_reader",
+      category: "process",
+      titleId: "Blind Tape Reader",
+      titleEn: "Blind Tape Reader",
+      descriptionId: "Selesaikan Blind Chart Quest dengan inspeksi lengkap 3 timeframe (HTF + MTF + LTF).",
+      descriptionEn: "Complete Blind Chart Quests with full 3-timeframe inspection (HTF + MTF + LTF).",
+      icon: "eye",
+      metricValue: fullMtfQuestCount,
+      tierTargets: [5, 20, 50, 120, 250],
+      tierRewards: [50, 120, 240, 480, 900]
+    }),
+    buildTieredBadge({
+      id: "calibrated_mind",
+      category: "sniper",
+      titleId: "Calibrated Mind",
+      titleEn: "Calibrated Mind",
+      descriptionId: "Pertahankan rolling 20-quest Brier score <= 0.20 secara konsisten pada Blind Chart Quest.",
+      descriptionEn: "Maintain a rolling 20-quest Brier score <= 0.20 across verified Blind Chart Quests.",
+      icon: "target",
+      metricValue: calibratedCheckpoints,
+      tierTargets: [5, 15, 35, 75, 150],
+      tierRewards: [70, 160, 320, 620, 1150]
+    }),
+    buildTieredBadge({
+      id: "patience_sentinel",
+      category: "plan",
+      titleId: "Patience Sentinel",
+      titleEn: "Patience Sentinel",
+      descriptionId: "Pilih NO-TRADE secara tepat saat menghadapi skenario trap di Blind Chart Quest.",
+      descriptionEn: "Make disciplined NO-TRADE calls on trap scenarios in Blind Chart Quests.",
+      icon: "pause",
+      metricValue: goodNoTradeQuestCount,
+      tierTargets: [3, 10, 25, 60, 120],
+      tierRewards: [60, 140, 280, 560, 1050]
     })
   ]
 
@@ -1549,6 +1752,15 @@ export function computeUserGamification(input: GamificationUserInput): Gamificat
     weeklyQuests,
     communityQuests,
     badges,
+    questStats: {
+      totalCompleted: chartQuestAttempts.length,
+      questStreak,
+      longestQuestStreak,
+      streakFreezesAvailable,
+      rolling20Brier,
+      avgProcessScore: avgQuestProcessScore,
+      todayDailyQuestDone
+    },
     stats: {
       totalTrades: sortedTrades.length,
       completeTrades,
