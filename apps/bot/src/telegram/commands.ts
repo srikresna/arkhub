@@ -55,11 +55,9 @@ export function buildTelegramQuestButtons(
   const encodedSlug = encodeURIComponent(opts.slug.trim())
   const publicUrl = `${baseUrl}/q/${encodedSlug}`
   const isGroup =
-    typeof opts.isGroupChat === "boolean"
-      ? opts.isGroupChat
-      : opts.chatType !== undefined
-        ? opts.chatType !== "private"
-        : true
+    opts.isGroupChat === true ||
+    (opts.chatType !== undefined && opts.chatType !== "private") ||
+    (opts.isGroupChat !== false && opts.chatType === undefined)
 
   if (!isGroup) {
     return [

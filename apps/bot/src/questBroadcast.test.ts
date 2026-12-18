@@ -2,6 +2,7 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { ButtonStyle } from "discord.js"
 import { Effect, Layer, Option } from "effect"
+import { Bot } from "grammy"
 import { DbService } from "@phark/db"
 import { DiscordSyncError } from "@phark/shared"
 import { BotConfigService } from "./config"
@@ -10,7 +11,7 @@ import {
   buildDiscordQuestMessage,
   type DiscordQuestAnnouncementInput
 } from "./discord"
-import { TelegramBotService } from "./telegram"
+import { TelegramBotService, resolveSafeBotUsername } from "./telegram"
 import {
   buildTelegramQuestButtons,
   formatTelegramDailyQuestHtml,
@@ -104,6 +105,57 @@ describe("buildTelegramQuestButtons", () => {
       "https://ark.srikresna.tech/tma/quest/daily-042"
     )
     assert.ok(privateByType.some((b) => b.url === "https://ark.srikresna.tech/q/daily-042"))
+  })
+
+  it("fails closed to group-safe buttons when conflicting isGroupChat and chatType are provided", () => {
+    const conflictingSupergroup = buildTelegramQuestButtons({
+      isGroupChat: false,
+      chatType: "supergroup",
+      slug: "daily-042",
+      webUrl: "https://ark.srikresna.tech",
+      botUsername: "PharkCommunityBot",
+      tmaShortName: "quest"
+    })
+    assert.equal(conflictingSupergroup.some((b) => "web_app" in b && Boolean(b.web_app)), false)
+    assert.ok(
+      conflictingSupergroup.some(
+        (b) => b.url === "https://t.me/PharkCommunityBot/quest?startapp=daily-042"
+      )
+    )
+
+    const conflictingPrivate = buildTelegramQuestButtons({
+      isGroupChat: true,
+      chatType: "private",
+      slug: "daily-042",
+      webUrl: "https://ark.srikresna.tech",
+      botUsername: "PharkCommunityBot",
+      tmaShortName: "quest"
+    })
+    assert.equal(conflictingPrivate.some((b) => "web_app" in b && Boolean(b.web_app)), false)
+  })
+})
+
+describe("resolveSafeBotUsername", () => {
+  it("safely returns fallback username without throwing when grammY Bot is uninitialized", () => {
+    const uninitializedBot = new Bot("123456:TEST_TOKEN")
+    assert.equal(uninitializedBot.isInited(), false)
+    assert.equal(resolveSafeBotUsername(uninitializedBot, "FallbackBot"), "FallbackBot")
+    assert.equal(resolveSafeBotUsername(uninitializedBot, null), null)
+    assert.equal(resolveSafeBotUsername(null, "FallbackBot"), "FallbackBot")
+
+    const initializedBot = new Bot("123456:TEST_TOKEN")
+    initializedBot.botInfo = {
+      id: 123456,
+      is_bot: true,
+      first_name: "Phark",
+      username: "LivePharkBot",
+      can_join_groups: true,
+      can_read_all_group_messages: false,
+      supports_inline_queries: false,
+      can_connect_to_business: false,
+      has_main_web_app: false
+    } as never
+    assert.equal(resolveSafeBotUsername(initializedBot, "FallbackBot"), "LivePharkBot")
   })
 })
 
@@ -323,7 +375,12 @@ describe("handleBroadcastDailyQuest worker", () => {
           ] as unknown as A)
         }
         if (label === "workerDailyQuestSchedulerSettings") {
-          return Effect.succeed([] as unknown as A)
+          return Effect.succeed([
+            {
+              targetChatId: "   ",
+              targetThreadId: 12
+            }
+          ] as unknown as A)
         }
         if (label === "botRecordLog") {
           const fakeDb = {

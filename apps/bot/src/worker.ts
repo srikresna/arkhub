@@ -349,12 +349,13 @@ export function handleBroadcastDailyQuest(payload: Record<string, unknown>) {
 
     const { dcChannels, tgChats } = collectBroadcastTargets(allRoles)
     const schedulerTarget = schedulerRows[0]
+    const trimmedTargetChatId = schedulerTarget?.targetChatId?.trim() ?? ""
     const tgTargets: Array<{ readonly chatId: string; readonly threadId?: number }> =
-      schedulerTarget?.targetChatId
+      trimmedTargetChatId.length > 0
         ? [
             {
-              chatId: schedulerTarget.targetChatId,
-              threadId: schedulerTarget.targetThreadId ?? undefined
+              chatId: trimmedTargetChatId,
+              threadId: schedulerTarget?.targetThreadId ?? undefined
             }
           ]
         : tgChats.map((chatId) => ({ chatId }))

@@ -32,6 +32,21 @@ function truncateTelegramText(text: string): string {
   return `${text.slice(0, TELEGRAM_MAX_TEXT_LEN - 3)}...`
 }
 
+export function resolveSafeBotUsername(
+  bot: Bot | null,
+  fallbackUsername: string | null
+): string | null {
+  if (!bot) return fallbackUsername
+  try {
+    if (bot.isInited() && bot.botInfo.username) {
+      return bot.botInfo.username
+    }
+  } catch {
+    return fallbackUsername
+  }
+  return fallbackUsername
+}
+
 export class TelegramBotService extends Context.Tag("@phark/TelegramBotService")<
   TelegramBotService,
   {
@@ -87,6 +102,7 @@ export const TelegramBotServiceLive = Layer.scoped(
       yield* Effect.tryPromise({
         try: async () => {
           const me = await bot.api.getMe()
+          bot.botInfo = me
           if (me.username) {
             resolvedBotUsername = me.username
           }
@@ -338,7 +354,7 @@ export const TelegramBotServiceLive = Layer.scoped(
           Effect.withSpan("telegram.sendHtmlMessageWithButtons")
         )
       },
-      getBotUsername: () => Effect.sync(() => activeBot?.botInfo?.username ?? resolvedBotUsername)
+      getBotUsername: () => Effect.sync(() => resolveSafeBotUsername(activeBot, resolvedBotUsername))
     }
   })
 )
