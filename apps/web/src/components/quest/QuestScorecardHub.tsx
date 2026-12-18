@@ -99,7 +99,12 @@ function resolveOutcomeMeta(
   }
 }
 
-function formatOptimalRegime(regime: QuestOptimalRegime): string {
+function formatOptimalRegime(regime: QuestOptimalRegime, locale: Locale): string {
+  if (locale === "id") {
+    if (regime === "directional_long") return "Arah Long"
+    if (regime === "directional_short") return "Arah Short"
+    return "Perangkap No-Trade"
+  }
   if (regime === "directional_long") return "Directional Long"
   if (regime === "directional_short") return "Directional Short"
   return "No-Trade Trap"
@@ -410,7 +415,7 @@ export function QuestScorecardHub({
                 {dict.optimalRegimeLabel}
               </span>
               <span className="mt-0.5 block text-xs font-medium text-[var(--accent-phi)]">
-                {formatOptimalRegime(unmask.optimalRegime)}
+                {formatOptimalRegime(unmask.optimalRegime, locale)}
               </span>
             </div>
           </div>

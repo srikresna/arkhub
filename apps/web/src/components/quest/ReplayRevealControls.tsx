@@ -49,6 +49,7 @@ export function ReplayRevealControls({
   const [isPlaying, setIsPlaying] = useState<boolean>(() => autoStart && !instant && totalBars > 0)
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2>(1)
   const completedFiredRef = useRef<boolean>(false)
+  const instantAppliedRef = useRef<boolean>(false)
   const replayIndexRef = useRef<number>(replayIndex)
 
   useEffect(() => {
@@ -56,14 +57,21 @@ export function ReplayRevealControls({
   }, [replayIndex])
 
   useEffect(() => {
-    if (instant && totalBars > 0 && replayIndex < totalBars) {
-      setIsPlaying(false)
-      onReplayIndexChange(totalBars)
-    }
-  }, [instant, totalBars, replayIndex, onReplayIndexChange])
+    instantAppliedRef.current = false
+    completedFiredRef.current = false
+  }, [futureLtfBars, totalBars])
 
   useEffect(() => {
-    if (totalBars > 0 && replayIndex >= totalBars) {
+    if (!instant || instantAppliedRef.current) return
+    instantAppliedRef.current = true
+    setIsPlaying(false)
+    if (totalBars > 0 && replayIndexRef.current < totalBars) {
+      onReplayIndexChange(totalBars)
+    }
+  }, [instant, futureLtfBars, totalBars, onReplayIndexChange])
+
+  useEffect(() => {
+    if (totalBars === 0 || replayIndex >= totalBars) {
       setIsPlaying(false)
       if (!completedFiredRef.current) {
         completedFiredRef.current = true

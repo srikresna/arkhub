@@ -210,6 +210,10 @@ export function BlindMtfChart({
   const priceLinesRef = useRef<IPriceLine[]>([])
   const labelMapRef = useRef<Map<number, string>>(new Map())
   const dragTargetRef = useRef<InteractiveLevelTarget | null>(null)
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null)
+  const pointerMovedRef = useRef<boolean>(false)
+  const didDragLineRef = useRef<boolean>(false)
+  const syncOverlayBandsRef = useRef<() => void>(() => {})
   const prevSeriesKeyRef = useRef<string>("")
 
   const palette = useMemo(() => getChartPalette(theme), [theme])
@@ -305,6 +309,10 @@ export function BlindMtfChart({
       chartHeight
     })
   }, [activeTf, action, effectiveEntry, slPrice, tpPrice])
+
+  useEffect(() => {
+    syncOverlayBandsRef.current = syncOverlayBands
+  }, [syncOverlayBands])
 
   useEffect(() => {
     const container = containerRef.current
@@ -418,12 +426,12 @@ export function BlindMtfChart({
         width: Math.floor(rect.width),
         height: compact ? 320 : Math.max(360, Math.min(460, Math.floor(rect.width * 0.56)))
       })
-      syncOverlayBands()
+      syncOverlayBandsRef.current()
     })
     resizeObserver.observe(container)
 
     const onRangeChange = () => {
-      syncOverlayBands()
+      syncOverlayBandsRef.current()
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRangeChange)
 
@@ -522,9 +530,9 @@ export function BlindMtfChart({
     if (activeTf === "ltf" && replayIndex > 0 && visibleBars.length > baseCount) {
       const revealedFuture = visibleBars.slice(baseCount)
       if (fillBarTs !== null) {
-        const relIdx = resolveNearestBarIndex(revealedFuture, fillBarTs)
-        if (relIdx >= 0 && revealedFuture[relIdx]!.t <= visibleBars[visibleBars.length - 1]!.t) {
-          const absIdx = baseCount + relIdx
+        const fillIdx = resolveNearestBarIndex(replayBars, fillBarTs)
+        if (fillIdx >= 0 && fillIdx < revealedFuture.length) {
+          const absIdx = baseCount + fillIdx
           if (absIdx < syntheticTimes.length) {
             markers.push({
               time: syntheticTimes[absIdx]!,
@@ -541,10 +549,9 @@ export function BlindMtfChart({
       }
 
       if (exitBarTs !== null) {
-        const lastRevealedTs = visibleBars[visibleBars.length - 1]!.t
-        if (lastRevealedTs >= exitBarTs || replayIndex >= replayBars.length) {
-          const relIdx = resolveNearestBarIndex(revealedFuture, exitBarTs)
-          const absIdx = baseCount + relIdx
+        const exitIdx = resolveNearestBarIndex(replayBars, exitBarTs)
+        if (exitIdx >= 0 && exitIdx < revealedFuture.length) {
+          const absIdx = baseCount + exitIdx
           if (absIdx >= baseCount && absIdx < syntheticTimes.length) {
             const isWin = outcome === "tp"
             const isLoss = outcome === "sl"
@@ -584,7 +591,7 @@ export function BlindMtfChart({
     palette,
     activeTf,
     replayIndex,
-    replayBars.length,
+    replayBars,
     fillBarTs,
     exitBarTs,
     fillPriceRebased,
@@ -681,8 +688,29 @@ export function BlindMtfChart({
     [canEditLevels, onPriceChange]
   )
 
+  const isInsidePlotArea = useCallback((clientX: number, clientY: number): boolean => {
+    const container = containerRef.current
+    const chart = chartRef.current
+    if (!container) return false
+    const rect = container.getBoundingClientRect()
+    const localX = clientX - rect.left
+    const localY = clientY - rect.top
+    const rightGutter = chart ? chart.priceScale("right").width() : 62
+    const bottomGutter = chart ? chart.timeScale().height() : 28
+    return (
+      localX >= 0 &&
+      localY >= 0 &&
+      localX < rect.width - rightGutter &&
+      localY < rect.height - bottomGutter
+    )
+  }, [])
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canEditLevels) return
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY }
+    pointerMovedRef.current = false
+    didDragLineRef.current = false
+
+    if (!canEditLevels || !isInsidePlotArea(e.clientX, e.clientY)) return
     const container = containerRef.current
     const series = candleSeriesRef.current
     if (!container || !series) return
@@ -711,17 +739,26 @@ export function BlindMtfChart({
     if (closest) {
       setActiveTarget(closest)
       dragTargetRef.current = closest
+      didDragLineRef.current = true
       e.currentTarget.setPointerCapture(e.pointerId)
       emitPriceFromClientY(e.clientY, closest)
     }
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerDownPosRef.current) {
+      const dx = e.clientX - pointerDownPosRef.current.x
+      const dy = e.clientY - pointerDownPosRef.current.y
+      if (Math.hypot(dx, dy) > 4) {
+        pointerMovedRef.current = true
+      }
+    }
     if (!dragTargetRef.current) return
     emitPriceFromClientY(e.clientY, dragTargetRef.current)
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointerDownPosRef.current = null
     if (!dragTargetRef.current) return
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
@@ -730,7 +767,20 @@ export function BlindMtfChart({
   }
 
   const handleChartClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!canEditLevels || dragTargetRef.current) return
+    const moved = pointerMovedRef.current
+    const draggedLine = didDragLineRef.current
+    pointerMovedRef.current = false
+    didDragLineRef.current = false
+
+    if (
+      !canEditLevels ||
+      dragTargetRef.current ||
+      moved ||
+      draggedLine ||
+      !isInsidePlotArea(e.clientX, e.clientY)
+    ) {
+      return
+    }
     const target =
       activeTarget === "entry" && orderType !== "limit" ? "sl" : activeTarget
     emitPriceFromClientY(e.clientY, target)
@@ -891,6 +941,7 @@ export function BlindMtfChart({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onClick={handleChartClick}
       >
         <div ref={containerRef} className="w-full" />

@@ -260,6 +260,7 @@ export function SniperTicketPanel({
                 <button
                   key={mode}
                   type="button"
+                  aria-pressed={draft.orderType === mode}
                   disabled={disabled}
                   onClick={() => handleOrderTypeSelect(mode)}
                   className={cn(
@@ -280,9 +281,12 @@ export function SniperTicketPanel({
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="space-y-1">
-              <span className="block text-[11px] font-medium text-[var(--ink-secondary)]">
+              <label
+                htmlFor="quest-ticket-entry"
+                className="block text-[11px] font-medium text-[var(--ink-secondary)]"
+              >
                 {dict.entryPrice}
-              </span>
+              </label>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -294,6 +298,7 @@ export function SniperTicketPanel({
                   <Minus size={12} aria-hidden="true" />
                 </button>
                 <Input
+                  id="quest-ticket-entry"
                   type="number"
                   step={stepAmount}
                   disabled={disabled || draft.orderType === "market"}
@@ -318,9 +323,12 @@ export function SniperTicketPanel({
             </div>
 
             <div className="space-y-1">
-              <span className="block text-[11px] font-medium text-[var(--semantic-loss)]">
+              <label
+                htmlFor="quest-ticket-sl"
+                className="block text-[11px] font-medium text-[var(--semantic-loss)]"
+              >
                 {dict.stopLoss}
-              </span>
+              </label>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -332,6 +340,7 @@ export function SniperTicketPanel({
                   <Minus size={12} aria-hidden="true" />
                 </button>
                 <Input
+                  id="quest-ticket-sl"
                   type="number"
                   step={stepAmount}
                   disabled={disabled}
@@ -352,9 +361,12 @@ export function SniperTicketPanel({
             </div>
 
             <div className="space-y-1">
-              <span className="block text-[11px] font-medium text-[var(--semantic-profit)]">
+              <label
+                htmlFor="quest-ticket-tp"
+                className="block text-[11px] font-medium text-[var(--semantic-profit)]"
+              >
                 {dict.takeProfit}
-              </span>
+              </label>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -366,6 +378,7 @@ export function SniperTicketPanel({
                   <Minus size={12} aria-hidden="true" />
                 </button>
                 <Input
+                  id="quest-ticket-tp"
                   type="number"
                   step={stepAmount}
                   disabled={disabled}
@@ -473,19 +486,24 @@ export function SniperTicketPanel({
             {draft.confidencePct}%
           </span>
         </div>
-        <RangeSlider
-          ariaLabel={dict.confidenceLabel}
-          min={50}
-          max={95}
-          step={5}
-          value={draft.confidencePct}
-          onChange={(val) => {
-            if (!disabled) {
-              const snapped = Math.max(50, Math.min(95, Math.round(val / 5) * 5))
-              onChange({ ...draft, confidencePct: snapped })
-            }
-          }}
-        />
+        <div
+          aria-disabled={disabled}
+          className={cn(disabled && "pointer-events-none opacity-50")}
+        >
+          <RangeSlider
+            ariaLabel={dict.confidenceLabel}
+            min={50}
+            max={95}
+            step={5}
+            value={draft.confidencePct}
+            onChange={(val) => {
+              if (!disabled) {
+                const snapped = Math.max(50, Math.min(95, Math.round(val / 5) * 5))
+                onChange({ ...draft, confidencePct: snapped })
+              }
+            }}
+          />
+        </div>
         <div className="font-mono-num flex justify-between text-[10px] text-[var(--ink-muted)]">
           <span>50%</span>
           <span>65%</span>
